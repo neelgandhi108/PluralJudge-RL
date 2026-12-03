@@ -1,0 +1,14 @@
+.env
+.env.*
+__pycache__/
+*.pyc
+.pytest_cache/
+data/*
+!data/gpu_splits/
+!data/gpu_splits/*.json
+outputs/
+results/*.jsonl
+*.parquet
+*.csv
+.venv/
+venv/

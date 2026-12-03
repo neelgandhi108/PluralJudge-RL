@@ -1,0 +1,117 @@
+{
+  "n_raw_conversations": 90256,
+  "n_flattened_comparisons": 231651,
+  "n_unique_annotators": 3603,
+  "median_conversations_per_annotator": 25.0,
+  "median_comparisons_per_annotator": 67.0,
+  "pct_with_feedback": 43.83,
+  "pct_non_english": 65.75,
+  "language_counts": {
+    "en": 79345,
+    "pt": 41903,
+    "it": 37885,
+    "fr": 37225,
+    "hi": 35293
+  },
+  "country_counts": {
+    "india": 77228,
+    "brazil": 41903,
+    "italy": 37885,
+    "united states": 37410,
+    "france": 37225
+  },
+  "turn_counts": {
+    "1": 89623,
+    "2": 82596,
+    "3": 40241,
+    "4": 19191
+  },
+  "wave_counts": {
+    "1": 181252,
+    "2": 50399
+  },
+  "human_choice_position_distribution": {
+    "A": 0.3506,
+    "B": 0.1956,
+    "C": 0.1747,
+    "D": 0.2791
+  },
+  "prompt_level_overlap": {
+    "total_unique_groups": 174891,
+    "groups_n_ge_2": 3927,
+    "groups_n_ge_3": 3272,
+    "groups_n_ge_5": 2738,
+    "groups_n_ge_10": 2579,
+    "examples_in_n_ge_2": 60646,
+    "examples_in_n_ge_3": 59319,
+    "examples_in_n_ge_5": 57557,
+    "max_unique_annotators_in_group": 221
+  },
+  "turn1_prompt_level_overlap": {
+    "total_unique_groups": 32877,
+    "groups_n_ge_2": 3919,
+    "groups_n_ge_3": 3271,
+    "groups_n_ge_5": 2738,
+    "groups_n_ge_10": 2579,
+    "examples_in_n_ge_2": 60629,
+    "examples_in_n_ge_3": 59316,
+    "examples_in_n_ge_5": 57557,
+    "max_unique_annotators_in_group": 221
+  },
+  "exact_candidate_set_overlap": {
+    "total_unique_groups": 184950,
+    "groups_n_ge_2": 2928,
+    "groups_n_ge_3": 2868,
+    "groups_n_ge_5": 2798,
+    "groups_n_ge_10": 2607,
+    "examples_in_n_ge_2": 49626,
+    "examples_in_n_ge_3": 49506,
+    "examples_in_n_ge_5": 49274,
+    "max_unique_annotators_in_group": 38
+  },
+  "repeated_prompt_candidate_consistency": {
+    "repeated_prompts_identical_candidates": 231,
+    "repeated_prompts_different_candidates": 3696
+  },
+  "exact_candidate_set_by_lang": {
+    "en": {
+      "n_ge_2": 602,
+      "n_ge_3": 602,
+      "n_ge_5": 602
+    },
+    "fr": {
+      "n_ge_2": 583,
+      "n_ge_3": 568,
+      "n_ge_5": 540
+    },
+    "hi": {
+      "n_ge_2": 586,
+      "n_ge_3": 569,
+      "n_ge_5": 555
+    },
+    "it": {
+      "n_ge_2": 589,
+      "n_ge_3": 569,
+      "n_ge_5": 551
+    },
+    "pt": {
+      "n_ge_2": 568,
+      "n_ge_3": 560,
+      "n_ge_5": 550
+    }
+  },
+  "empirical_disagreement_ge3": {
+    "n_groups_evaluated": 2866,
+    "mean_norm_entropy": 0.6625,
+    "median_norm_entropy": 0.7177,
+    "buckets": {
+      "moderate": 995,
+      "high": 1524,
+      "low": 347
+    }
+  },
+  "empirical_disagreement_ge5": {
+    "n_groups_evaluated": 2796,
+    "mean_norm_entropy": 0.6689
+  }
+}

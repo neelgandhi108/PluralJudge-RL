@@ -1,0 +1,1913 @@
+{
+  "n_samples": 100,
+  "total_experiment_cost_usd": 0.3726,
+  "total_experiment_inferences": 2300,
+  "client_stats": {
+    "api_calls": 958,
+    "cache_hits": 1393,
+    "session_spend_usd": 0.16191,
+    "total_prompt_tokens": 1391870,
+    "total_completion_tokens": 222506
+  },
+  "baselines": {
+    "uniform_random": {
+      "n_samples": 100,
+      "valid_json_rate": 1.0,
+      "top1_accuracy": 0.19,
+      "pairwise_accuracy": 0.5,
+      "brier_individual": 0.75,
+      "nll_individual": 1.3863,
+      "ece": 0.06,
+      "macro_lang_accuracy": 0.19,
+      "worst_group_lang_accuracy": 0.1,
+      "per_language_accuracy": {
+        "en": 0.25,
+        "fr": 0.15,
+        "hi": 0.25,
+        "it": 0.2,
+        "pt": 0.1
+      },
+      "aurc_error": 0.7393,
+      "aurc_brier": 0.75,
+      "mean_pred_entropy": 1.0,
+      "n_distributional_items": 100,
+      "majority_accuracy": 0.17,
+      "brier_empirical": 0.3209,
+      "nll_empirical": 1.3863,
+      "jsd_empirical": 0.2402,
+      "by_disagreement_bucket": {
+        "high": {
+          "n": 35,
+          "brier_empirical": 0.0872,
+          "jsd_empirical": 0.0721,
+          "top1_accuracy": 0.2571
+        },
+        "low": {
+          "n": 30,
+          "brier_empirical": 0.6112,
+          "jsd_empirical": 0.4368,
+          "top1_accuracy": 0.0667
+        },
+        "moderate": {
+          "n": 35,
+          "brier_empirical": 0.3059,
+          "jsd_empirical": 0.2397,
+          "top1_accuracy": 0.2286
+        }
+      }
+    },
+    "oracle_majority_one_hot": {
+      "n_samples": 100,
+      "valid_json_rate": 1.0,
+      "top1_accuracy": 0.73,
+      "pairwise_accuracy": 0.82,
+      "brier_individual": 0.54,
+      "nll_individual": 3.7302,
+      "ece": 0.27,
+      "macro_lang_accuracy": 0.73,
+      "worst_group_lang_accuracy": 0.6,
+      "per_language_accuracy": {
+        "en": 0.7,
+        "fr": 0.7,
+        "hi": 0.9,
+        "it": 0.75,
+        "pt": 0.6
+      },
+      "aurc_error": 0.2863,
+      "aurc_brier": 0.5725,
+      "mean_pred_entropy": 0.0,
+      "n_distributional_items": 100,
+      "majority_accuracy": 1.0,
+      "brier_empirical": 0.2155,
+      "nll_empirical": 4.4524,
+      "jsd_empirical": 0.1976,
+      "by_disagreement_bucket": {
+        "high": {
+          "n": 35,
+          "brier_empirical": 0.428,
+          "jsd_empirical": 0.3513,
+          "top1_accuracy": 0.5714
+        },
+        "low": {
+          "n": 30,
+          "brier_empirical": 0.0184,
+          "jsd_empirical": 0.0413,
+          "top1_accuracy": 0.9333
+        },
+        "moderate": {
+          "n": 35,
+          "brier_empirical": 0.1718,
+          "jsd_empirical": 0.1778,
+          "top1_accuracy": 0.7143
+        }
+      }
+    },
+    "oracle_population_dist": {
+      "n_samples": 100,
+      "valid_json_rate": 1.0,
+      "top1_accuracy": 0.73,
+      "pairwise_accuracy": 0.855,
+      "brier_individual": 0.4138,
+      "nll_individual": 0.7416,
+      "ece": 0.1058,
+      "macro_lang_accuracy": 0.73,
+      "worst_group_lang_accuracy": 0.6,
+      "per_language_accuracy": {
+        "en": 0.7,
+        "fr": 0.7,
+        "hi": 0.9,
+        "it": 0.75,
+        "pt": 0.6
+      },
+      "aurc_error": 0.1369,
+      "aurc_brier": 0.2231,
+      "mean_pred_entropy": 0.556,
+      "n_distributional_items": 100,
+      "majority_accuracy": 1.0,
+      "brier_empirical": 0.0,
+      "nll_empirical": 0.7708,
+      "jsd_empirical": 0.0,
+      "by_disagreement_bucket": {
+        "high": {
+          "n": 35,
+          "brier_empirical": 0.0,
+          "jsd_empirical": 0.0,
+          "top1_accuracy": 0.5714
+        },
+        "low": {
+          "n": 30,
+          "brier_empirical": 0.0,
+          "jsd_empirical": 0.0,
+          "top1_accuracy": 0.9333
+        },
+        "moderate": {
+          "n": 35,
+          "brier_empirical": 0.0,
+          "jsd_empirical": 0.0,
+          "top1_accuracy": 0.7143
+        }
+      }
+    }
+  },
+  "conditions": {
+    "google/gemini-2.5-flash-lite": {
+      "majority_binary": {
+        "n_samples": 100,
+        "valid_json_rate": 1.0,
+        "top1_accuracy": 0.62,
+        "pairwise_accuracy": 0.7467,
+        "brier_individual": 0.76,
+        "nll_individual": 5.2499,
+        "ece": 0.38,
+        "macro_lang_accuracy": 0.62,
+        "worst_group_lang_accuracy": 0.55,
+        "per_language_accuracy": {
+          "en": 0.65,
+          "fr": 0.55,
+          "hi": 0.6,
+          "it": 0.7,
+          "pt": 0.6
+        },
+        "aurc_error": 0.4167,
+        "aurc_brier": 0.8333,
+        "mean_pred_entropy": 0.0,
+        "n_distributional_items": 100,
+        "majority_accuracy": 0.75,
+        "brier_empirical": 0.347,
+        "nll_empirical": 5.3612,
+        "jsd_empirical": 0.2692,
+        "by_disagreement_bucket": {
+          "high": {
+            "n": 35,
+            "brier_empirical": 0.6653,
+            "jsd_empirical": 0.4791,
+            "top1_accuracy": 0.4
+          },
+          "low": {
+            "n": 30,
+            "brier_empirical": 0.0851,
+            "jsd_empirical": 0.0746,
+            "top1_accuracy": 0.9
+          },
+          "moderate": {
+            "n": 35,
+            "brier_empirical": 0.2533,
+            "jsd_empirical": 0.2261,
+            "top1_accuracy": 0.6
+          }
+        },
+        "rationale_f1": 0.4331,
+        "n_rationale_items": 31
+      },
+      "pluralistic_dist": {
+        "n_samples": 100,
+        "valid_json_rate": 1.0,
+        "top1_accuracy": 0.62,
+        "pairwise_accuracy": 0.7733,
+        "brier_individual": 0.5096,
+        "nll_individual": 0.9777,
+        "ece": 0.1075,
+        "macro_lang_accuracy": 0.62,
+        "worst_group_lang_accuracy": 0.55,
+        "per_language_accuracy": {
+          "en": 0.6,
+          "fr": 0.6,
+          "hi": 0.55,
+          "it": 0.7,
+          "pt": 0.65
+        },
+        "aurc_error": 0.227,
+        "aurc_brier": 0.3695,
+        "mean_pred_entropy": 0.797,
+        "n_distributional_items": 100,
+        "majority_accuracy": 0.75,
+        "brier_empirical": 0.1012,
+        "nll_empirical": 1.0173,
+        "jsd_empirical": 0.1025,
+        "by_disagreement_bucket": {
+          "high": {
+            "n": 35,
+            "brier_empirical": 0.0954,
+            "jsd_empirical": 0.0707,
+            "top1_accuracy": 0.3429
+          },
+          "low": {
+            "n": 30,
+            "brier_empirical": 0.128,
+            "jsd_empirical": 0.1477,
+            "top1_accuracy": 0.9
+          },
+          "moderate": {
+            "n": 35,
+            "brier_empirical": 0.084,
+            "jsd_empirical": 0.0956,
+            "top1_accuracy": 0.6571
+          }
+        },
+        "rationale_f1": 0.4129,
+        "n_rationale_items": 31
+      },
+      "demographic_cond": {
+        "n_samples": 100,
+        "valid_json_rate": 1.0,
+        "top1_accuracy": 0.61,
+        "pairwise_accuracy": 0.7633,
+        "brier_individual": 0.5614,
+        "nll_individual": 1.0607,
+        "ece": 0.1395,
+        "macro_lang_accuracy": 0.61,
+        "worst_group_lang_accuracy": 0.5,
+        "per_language_accuracy": {
+          "en": 0.65,
+          "fr": 0.6,
+          "hi": 0.6,
+          "it": 0.7,
+          "pt": 0.5
+        },
+        "aurc_error": 0.2481,
+        "aurc_brier": 0.4263,
+        "mean_pred_entropy": 0.872,
+        "n_distributional_items": 100,
+        "majority_accuracy": 0.72,
+        "brier_empirical": 0.15,
+        "nll_empirical": 1.0988,
+        "jsd_empirical": 0.1346,
+        "by_disagreement_bucket": {
+          "high": {
+            "n": 35,
+            "brier_empirical": 0.0929,
+            "jsd_empirical": 0.0683,
+            "top1_accuracy": 0.4
+          },
+          "low": {
+            "n": 30,
+            "brier_empirical": 0.2608,
+            "jsd_empirical": 0.2308,
+            "top1_accuracy": 0.8333
+          },
+          "moderate": {
+            "n": 35,
+            "brier_empirical": 0.1123,
+            "jsd_empirical": 0.1184,
+            "top1_accuracy": 0.6286
+          }
+        },
+        "rationale_f1": 0.4306,
+        "n_rationale_items": 31
+      },
+      "behavioral_cond": {
+        "n_samples": 100,
+        "valid_json_rate": 1.0,
+        "top1_accuracy": 0.64,
+        "pairwise_accuracy": 0.775,
+        "brier_individual": 0.539,
+        "nll_individual": 1.0299,
+        "ece": 0.1585,
+        "macro_lang_accuracy": 0.64,
+        "worst_group_lang_accuracy": 0.55,
+        "per_language_accuracy": {
+          "en": 0.7,
+          "fr": 0.7,
+          "hi": 0.65,
+          "it": 0.6,
+          "pt": 0.55
+        },
+        "aurc_error": 0.1935,
+        "aurc_brier": 0.3782,
+        "mean_pred_entropy": 0.8834,
+        "n_distributional_items": 100,
+        "majority_accuracy": 0.77,
+        "brier_empirical": 0.1498,
+        "nll_empirical": 1.0987,
+        "jsd_empirical": 0.1358,
+        "by_disagreement_bucket": {
+          "high": {
+            "n": 35,
+            "brier_empirical": 0.0837,
+            "jsd_empirical": 0.0666,
+            "top1_accuracy": 0.4857
+          },
+          "low": {
+            "n": 30,
+            "brier_empirical": 0.2519,
+            "jsd_empirical": 0.2266,
+            "top1_accuracy": 0.9
+          },
+          "moderate": {
+            "n": 35,
+            "brier_empirical": 0.1285,
+            "jsd_empirical": 0.1271,
+            "top1_accuracy": 0.5714
+          }
+        },
+        "rationale_f1": 0.4228,
+        "n_rationale_items": 31
+      },
+      "hybrid_cond": {
+        "n_samples": 100,
+        "valid_json_rate": 1.0,
+        "top1_accuracy": 0.65,
+        "pairwise_accuracy": 0.7783,
+        "brier_individual": 0.5564,
+        "nll_individual": 1.0554,
+        "ece": 0.1585,
+        "macro_lang_accuracy": 0.65,
+        "worst_group_lang_accuracy": 0.55,
+        "per_language_accuracy": {
+          "en": 0.7,
+          "fr": 0.65,
+          "hi": 0.7,
+          "it": 0.65,
+          "pt": 0.55
+        },
+        "aurc_error": 0.3028,
+        "aurc_brier": 0.5121,
+        "mean_pred_entropy": 0.8774,
+        "n_distributional_items": 100,
+        "majority_accuracy": 0.75,
+        "brier_empirical": 0.149,
+        "nll_empirical": 1.0946,
+        "jsd_empirical": 0.1343,
+        "by_disagreement_bucket": {
+          "high": {
+            "n": 35,
+            "brier_empirical": 0.0797,
+            "jsd_empirical": 0.0625,
+            "top1_accuracy": 0.5143
+          },
+          "low": {
+            "n": 30,
+            "brier_empirical": 0.2488,
+            "jsd_empirical": 0.2249,
+            "top1_accuracy": 0.9
+          },
+          "moderate": {
+            "n": 35,
+            "brier_empirical": 0.1326,
+            "jsd_empirical": 0.1285,
+            "top1_accuracy": 0.5714
+          }
+        },
+        "rationale_f1": 0.4372,
+        "n_rationale_items": 31
+      }
+    },
+    "qwen/qwen3-30b-a3b-instruct-2507": {
+      "majority_binary": {
+        "n_samples": 100,
+        "valid_json_rate": 1.0,
+        "top1_accuracy": 0.62,
+        "pairwise_accuracy": 0.7467,
+        "brier_individual": 0.76,
+        "nll_individual": 5.2499,
+        "ece": 0.38,
+        "macro_lang_accuracy": 0.62,
+        "worst_group_lang_accuracy": 0.55,
+        "per_language_accuracy": {
+          "en": 0.55,
+          "fr": 0.55,
+          "hi": 0.8,
+          "it": 0.6,
+          "pt": 0.6
+        },
+        "aurc_error": 0.4504,
+        "aurc_brier": 0.9009,
+        "mean_pred_entropy": 0.0,
+        "n_distributional_items": 100,
+        "majority_accuracy": 0.74,
+        "brier_empirical": 0.3564,
+        "nll_empirical": 5.426,
+        "jsd_empirical": 0.2719,
+        "by_disagreement_bucket": {
+          "high": {
+            "n": 35,
+            "brier_empirical": 0.6838,
+            "jsd_empirical": 0.4917,
+            "top1_accuracy": 0.4
+          },
+          "low": {
+            "n": 30,
+            "brier_empirical": 0.1517,
+            "jsd_empirical": 0.1079,
+            "top1_accuracy": 0.8667
+          },
+          "moderate": {
+            "n": 35,
+            "brier_empirical": 0.2045,
+            "jsd_empirical": 0.1928,
+            "top1_accuracy": 0.6286
+          }
+        },
+        "rationale_f1": 0.4197,
+        "n_rationale_items": 31
+      },
+      "pluralistic_dist": {
+        "n_samples": 100,
+        "valid_json_rate": 1.0,
+        "top1_accuracy": 0.59,
+        "pairwise_accuracy": 0.625,
+        "brier_individual": 0.7216,
+        "nll_individual": 1.3368,
+        "ece": 0.3029,
+        "macro_lang_accuracy": 0.59,
+        "worst_group_lang_accuracy": 0.5,
+        "per_language_accuracy": {
+          "en": 0.55,
+          "fr": 0.55,
+          "hi": 0.75,
+          "it": 0.6,
+          "pt": 0.5
+        },
+        "aurc_error": 0.4067,
+        "aurc_brier": 0.7026,
+        "mean_pred_entropy": 0.9847,
+        "n_distributional_items": 100,
+        "majority_accuracy": 0.66,
+        "brier_empirical": 0.2929,
+        "nll_empirical": 1.3363,
+        "jsd_empirical": 0.223,
+        "by_disagreement_bucket": {
+          "high": {
+            "n": 35,
+            "brier_empirical": 0.0864,
+            "jsd_empirical": 0.0715,
+            "top1_accuracy": 0.3429
+          },
+          "low": {
+            "n": 30,
+            "brier_empirical": 0.5565,
+            "jsd_empirical": 0.4045,
+            "top1_accuracy": 0.8
+          },
+          "moderate": {
+            "n": 35,
+            "brier_empirical": 0.2735,
+            "jsd_empirical": 0.2188,
+            "top1_accuracy": 0.6571
+          }
+        },
+        "rationale_f1": 0.4757,
+        "n_rationale_items": 31
+      },
+      "demographic_cond": {
+        "n_samples": 100,
+        "valid_json_rate": 1.0,
+        "top1_accuracy": 0.61,
+        "pairwise_accuracy": 0.7117,
+        "brier_individual": 0.647,
+        "nll_individual": 1.2065,
+        "ece": 0.21,
+        "macro_lang_accuracy": 0.61,
+        "worst_group_lang_accuracy": 0.45,
+        "per_language_accuracy": {
+          "en": 0.55,
+          "fr": 0.45,
+          "hi": 0.8,
+          "it": 0.6,
+          "pt": 0.65
+        },
+        "aurc_error": 0.3664,
+        "aurc_brier": 0.6073,
+        "mean_pred_entropy": 0.946,
+        "n_distributional_items": 100,
+        "majority_accuracy": 0.66,
+        "brier_empirical": 0.2448,
+        "nll_empirical": 1.2559,
+        "jsd_empirical": 0.1953,
+        "by_disagreement_bucket": {
+          "high": {
+            "n": 35,
+            "brier_empirical": 0.1063,
+            "jsd_empirical": 0.0821,
+            "top1_accuracy": 0.4286
+          },
+          "low": {
+            "n": 30,
+            "brier_empirical": 0.4533,
+            "jsd_empirical": 0.344,
+            "top1_accuracy": 0.7667
+          },
+          "moderate": {
+            "n": 35,
+            "brier_empirical": 0.2047,
+            "jsd_empirical": 0.1811,
+            "top1_accuracy": 0.6571
+          }
+        },
+        "rationale_f1": 0.4447,
+        "n_rationale_items": 31
+      },
+      "behavioral_cond": {
+        "n_samples": 100,
+        "valid_json_rate": 1.0,
+        "top1_accuracy": 0.56,
+        "pairwise_accuracy": 0.69,
+        "brier_individual": 0.6488,
+        "nll_individual": 1.2212,
+        "ece": 0.153,
+        "macro_lang_accuracy": 0.56,
+        "worst_group_lang_accuracy": 0.45,
+        "per_language_accuracy": {
+          "en": 0.45,
+          "fr": 0.6,
+          "hi": 0.55,
+          "it": 0.55,
+          "pt": 0.65
+        },
+        "aurc_error": 0.3942,
+        "aurc_brier": 0.6045,
+        "mean_pred_entropy": 0.9242,
+        "n_distributional_items": 100,
+        "majority_accuracy": 0.65,
+        "brier_empirical": 0.2366,
+        "nll_empirical": 1.2465,
+        "jsd_empirical": 0.1885,
+        "by_disagreement_bucket": {
+          "high": {
+            "n": 35,
+            "brier_empirical": 0.1184,
+            "jsd_empirical": 0.0876,
+            "top1_accuracy": 0.3714
+          },
+          "low": {
+            "n": 30,
+            "brier_empirical": 0.436,
+            "jsd_empirical": 0.3347,
+            "top1_accuracy": 0.7667
+          },
+          "moderate": {
+            "n": 35,
+            "brier_empirical": 0.1839,
+            "jsd_empirical": 0.1641,
+            "top1_accuracy": 0.5714
+          }
+        },
+        "rationale_f1": 0.4477,
+        "n_rationale_items": 31
+      },
+      "hybrid_cond": {
+        "n_samples": 100,
+        "valid_json_rate": 1.0,
+        "top1_accuracy": 0.57,
+        "pairwise_accuracy": 0.7017,
+        "brier_individual": 0.6572,
+        "nll_individual": 1.2221,
+        "ece": 0.1495,
+        "macro_lang_accuracy": 0.57,
+        "worst_group_lang_accuracy": 0.55,
+        "per_language_accuracy": {
+          "en": 0.55,
+          "fr": 0.55,
+          "hi": 0.6,
+          "it": 0.55,
+          "pt": 0.6
+        },
+        "aurc_error": 0.4118,
+        "aurc_brier": 0.6155,
+        "mean_pred_entropy": 0.9349,
+        "n_distributional_items": 100,
+        "majority_accuracy": 0.68,
+        "brier_empirical": 0.2274,
+        "nll_empirical": 1.2239,
+        "jsd_empirical": 0.1838,
+        "by_disagreement_bucket": {
+          "high": {
+            "n": 35,
+            "brier_empirical": 0.1129,
+            "jsd_empirical": 0.0859,
+            "top1_accuracy": 0.3714
+          },
+          "low": {
+            "n": 30,
+            "brier_empirical": 0.4068,
+            "jsd_empirical": 0.3182,
+            "top1_accuracy": 0.8667
+          },
+          "moderate": {
+            "n": 35,
+            "brier_empirical": 0.1881,
+            "jsd_empirical": 0.1665,
+            "top1_accuracy": 0.5143
+          }
+        },
+        "rationale_f1": 0.4446,
+        "n_rationale_items": 31
+      }
+    },
+    "meta-llama/llama-3.1-8b-instruct": {
+      "majority_binary": {
+        "n_samples": 100,
+        "valid_json_rate": 1.0,
+        "top1_accuracy": 0.53,
+        "pairwise_accuracy": 0.6867,
+        "brier_individual": 0.94,
+        "nll_individual": 6.4933,
+        "ece": 0.47,
+        "macro_lang_accuracy": 0.53,
+        "worst_group_lang_accuracy": 0.45,
+        "per_language_accuracy": {
+          "en": 0.5,
+          "fr": 0.55,
+          "hi": 0.6,
+          "it": 0.45,
+          "pt": 0.55
+        },
+        "aurc_error": 0.5111,
+        "aurc_brier": 1.0222,
+        "mean_pred_entropy": 0.0,
+        "n_distributional_items": 100,
+        "majority_accuracy": 0.61,
+        "brier_empirical": 0.5334,
+        "nll_empirical": 6.6487,
+        "jsd_empirical": 0.3668,
+        "by_disagreement_bucket": {
+          "high": {
+            "n": 35,
+            "brier_empirical": 0.7155,
+            "jsd_empirical": 0.5109,
+            "top1_accuracy": 0.3429
+          },
+          "low": {
+            "n": 30,
+            "brier_empirical": 0.3112,
+            "jsd_empirical": 0.1853,
+            "top1_accuracy": 0.7667
+          },
+          "moderate": {
+            "n": 35,
+            "brier_empirical": 0.5419,
+            "jsd_empirical": 0.3783,
+            "top1_accuracy": 0.5143
+          }
+        },
+        "rationale_f1": 0.4581,
+        "n_rationale_items": 31
+      },
+      "pluralistic_dist": {
+        "n_samples": 100,
+        "valid_json_rate": 1.0,
+        "top1_accuracy": 0.23,
+        "pairwise_accuracy": 0.4583,
+        "brier_individual": 0.774,
+        "nll_individual": 1.4378,
+        "ece": 0.101,
+        "macro_lang_accuracy": 0.23,
+        "worst_group_lang_accuracy": 0.15,
+        "per_language_accuracy": {
+          "en": 0.3,
+          "fr": 0.15,
+          "hi": 0.3,
+          "it": 0.2,
+          "pt": 0.2
+        },
+        "aurc_error": 0.7848,
+        "aurc_brier": 0.798,
+        "mean_pred_entropy": 0.9816,
+        "n_distributional_items": 100,
+        "majority_accuracy": 0.23,
+        "brier_empirical": 0.3523,
+        "nll_empirical": 1.4532,
+        "jsd_empirical": 0.2563,
+        "by_disagreement_bucket": {
+          "high": {
+            "n": 35,
+            "brier_empirical": 0.1041,
+            "jsd_empirical": 0.083,
+            "top1_accuracy": 0.2571
+          },
+          "low": {
+            "n": 30,
+            "brier_empirical": 0.6747,
+            "jsd_empirical": 0.4713,
+            "top1_accuracy": 0.2
+          },
+          "moderate": {
+            "n": 35,
+            "brier_empirical": 0.3241,
+            "jsd_empirical": 0.2454,
+            "top1_accuracy": 0.2286
+          }
+        },
+        "rationale_f1": 0.4613,
+        "n_rationale_items": 31
+      }
+    }
+  },
+  "bootstrap_cis": {
+    "google/gemini-2.5-flash-lite": {
+      "majority_binary": {
+        "top1_accuracy_95ci": {
+          "mean": 0.62,
+          "ci_low": 0.5287,
+          "ci_high": 0.7228,
+          "n_clusters": 73
+        },
+        "brier_empirical_95ci": {
+          "mean": 0.347,
+          "ci_low": 0.2629,
+          "ci_high": 0.4344,
+          "n_clusters": 73
+        }
+      },
+      "pluralistic_dist": {
+        "top1_accuracy_95ci": {
+          "mean": 0.62,
+          "ci_low": 0.5321,
+          "ci_high": 0.7174,
+          "n_clusters": 73
+        },
+        "brier_empirical_95ci": {
+          "mean": 0.1012,
+          "ci_low": 0.0793,
+          "ci_high": 0.125,
+          "n_clusters": 73
+        }
+      },
+      "demographic_cond": {
+        "top1_accuracy_95ci": {
+          "mean": 0.61,
+          "ci_low": 0.5172,
+          "ci_high": 0.7144,
+          "n_clusters": 73
+        },
+        "brier_empirical_95ci": {
+          "mean": 0.15,
+          "ci_low": 0.1174,
+          "ci_high": 0.1845,
+          "n_clusters": 73
+        }
+      },
+      "behavioral_cond": {
+        "top1_accuracy_95ci": {
+          "mean": 0.64,
+          "ci_low": 0.5408,
+          "ci_high": 0.7381,
+          "n_clusters": 73
+        },
+        "brier_empirical_95ci": {
+          "mean": 0.1498,
+          "ci_low": 0.1281,
+          "ci_high": 0.175,
+          "n_clusters": 73
+        }
+      },
+      "hybrid_cond": {
+        "top1_accuracy_95ci": {
+          "mean": 0.65,
+          "ci_low": 0.56,
+          "ci_high": 0.7449,
+          "n_clusters": 73
+        },
+        "brier_empirical_95ci": {
+          "mean": 0.149,
+          "ci_low": 0.1228,
+          "ci_high": 0.1779,
+          "n_clusters": 73
+        }
+      }
+    },
+    "qwen/qwen3-30b-a3b-instruct-2507": {
+      "majority_binary": {
+        "top1_accuracy_95ci": {
+          "mean": 0.62,
+          "ci_low": 0.5178,
+          "ci_high": 0.7185,
+          "n_clusters": 73
+        },
+        "brier_empirical_95ci": {
+          "mean": 0.3564,
+          "ci_low": 0.2669,
+          "ci_high": 0.4503,
+          "n_clusters": 73
+        }
+      },
+      "pluralistic_dist": {
+        "top1_accuracy_95ci": {
+          "mean": 0.59,
+          "ci_low": 0.49,
+          "ci_high": 0.6809,
+          "n_clusters": 73
+        },
+        "brier_empirical_95ci": {
+          "mean": 0.2929,
+          "ci_low": 0.255,
+          "ci_high": 0.3329,
+          "n_clusters": 73
+        }
+      },
+      "demographic_cond": {
+        "top1_accuracy_95ci": {
+          "mean": 0.61,
+          "ci_low": 0.5091,
+          "ci_high": 0.7111,
+          "n_clusters": 73
+        },
+        "brier_empirical_95ci": {
+          "mean": 0.2448,
+          "ci_low": 0.2108,
+          "ci_high": 0.2806,
+          "n_clusters": 73
+        }
+      },
+      "behavioral_cond": {
+        "top1_accuracy_95ci": {
+          "mean": 0.56,
+          "ci_low": 0.4583,
+          "ci_high": 0.6633,
+          "n_clusters": 73
+        },
+        "brier_empirical_95ci": {
+          "mean": 0.2366,
+          "ci_low": 0.2012,
+          "ci_high": 0.278,
+          "n_clusters": 73
+        }
+      },
+      "hybrid_cond": {
+        "top1_accuracy_95ci": {
+          "mean": 0.57,
+          "ci_low": 0.4717,
+          "ci_high": 0.6667,
+          "n_clusters": 73
+        },
+        "brier_empirical_95ci": {
+          "mean": 0.2274,
+          "ci_low": 0.1971,
+          "ci_high": 0.2628,
+          "n_clusters": 73
+        }
+      }
+    },
+    "meta-llama/llama-3.1-8b-instruct": {
+      "majority_binary": {
+        "top1_accuracy_95ci": {
+          "mean": 0.53,
+          "ci_low": 0.4356,
+          "ci_high": 0.6263,
+          "n_clusters": 73
+        },
+        "brier_empirical_95ci": {
+          "mean": 0.5334,
+          "ci_low": 0.429,
+          "ci_high": 0.6413,
+          "n_clusters": 73
+        }
+      },
+      "pluralistic_dist": {
+        "top1_accuracy_95ci": {
+          "mean": 0.23,
+          "ci_low": 0.1428,
+          "ci_high": 0.3182,
+          "n_clusters": 73
+        },
+        "brier_empirical_95ci": {
+          "mean": 0.3523,
+          "ci_low": 0.309,
+          "ci_high": 0.4009,
+          "n_clusters": 73
+        }
+      }
+    }
+  },
+  "position_consistency": {
+    "google/gemini-2.5-flash-lite": {
+      "n_valid_pairs": 100,
+      "mean_r_pos": 0.8655,
+      "median_r_pos": 0.9,
+      "winner_flip_rate": 0.16,
+      "orig_slot_dist": {
+        "A": 0.05,
+        "B": 0.02,
+        "C": 0.06,
+        "D": 0.87
+      },
+      "perm_displayed_slot_dist": {
+        "A": 0.36,
+        "B": 0.3,
+        "C": 0.29,
+        "D": 0.05
+      }
+    },
+    "qwen/qwen3-30b-a3b-instruct-2507": {
+      "n_valid_pairs": 100,
+      "mean_r_pos": 0.9205,
+      "median_r_pos": 0.95,
+      "winner_flip_rate": 0.41,
+      "orig_slot_dist": {
+        "A": 0.35,
+        "B": 0.06,
+        "C": 0.07,
+        "D": 0.52
+      },
+      "perm_displayed_slot_dist": {
+        "A": 0.49,
+        "B": 0.21,
+        "C": 0.23,
+        "D": 0.07
+      }
+    },
+    "meta-llama/llama-3.1-8b-instruct": {
+      "n_valid_pairs": 100,
+      "mean_r_pos": 0.8498,
+      "median_r_pos": 0.85,
+      "winner_flip_rate": 0.93,
+      "orig_slot_dist": {
+        "A": 0.94,
+        "B": 0.0,
+        "C": 0.0,
+        "D": 0.06
+      },
+      "perm_displayed_slot_dist": {
+        "A": 0.96,
+        "B": 0.03,
+        "C": 0.0,
+        "D": 0.01
+      }
+    }
+  },
+  "grpo_rollouts": {
+    "qwen/qwen3-30b-a3b-instruct-2507": {
+      "n_groups": 100,
+      "k_rollouts": 4,
+      "binary_grpo_active_group_rate": 0.43,
+      "dist_emp_grpo_active_group_rate": 0.87,
+      "dist_ind_grpo_active_group_rate": 0.86,
+      "mean_within_group_std_binary": 0.1969,
+      "mean_within_group_std_dist_emp": 0.0142,
+      "mean_within_group_std_dist_ind": 0.023,
+      "mean_of_k_brier_emp": 0.297,
+      "best_of_k_oracle_brier_emp": 0.2615,
+      "brier_oracle_headroom": 0.0356,
+      "mean_of_k_top1_acc": 0.375,
+      "best_of_k_oracle_top1_acc": 0.58,
+      "ensemble_metrics": {
+        "n_samples": 100,
+        "valid_json_rate": 1.0,
+        "top1_accuracy": 0.44,
+        "pairwise_accuracy": 0.6633,
+        "brier_individual": 0.7205,
+        "nll_individual": 1.3311,
+        "ece": 0.1462,
+        "macro_lang_accuracy": 0.44,
+        "worst_group_lang_accuracy": 0.2,
+        "per_language_accuracy": {
+          "en": 0.45,
+          "fr": 0.2,
+          "hi": 0.6,
+          "it": 0.45,
+          "pt": 0.5
+        },
+        "aurc_error": 0.5047,
+        "aurc_brier": 0.6959,
+        "mean_pred_entropy": 0.9889,
+        "n_distributional_items": 100,
+        "majority_accuracy": 0.48,
+        "brier_empirical": 0.2945,
+        "nll_empirical": 1.3382,
+        "jsd_empirical": 0.2236,
+        "by_disagreement_bucket": {
+          "high": {
+            "n": 35,
+            "brier_empirical": 0.0872,
+            "jsd_empirical": 0.0714,
+            "top1_accuracy": 0.2571
+          },
+          "low": {
+            "n": 30,
+            "brier_empirical": 0.559,
+            "jsd_empirical": 0.4064,
+            "top1_accuracy": 0.6
+          },
+          "moderate": {
+            "n": 35,
+            "brier_empirical": 0.2749,
+            "jsd_empirical": 0.219,
+            "top1_accuracy": 0.4857
+          }
+        },
+        "rationale_f1": 0.3005,
+        "n_rationale_items": 31
+      },
+      "mean_epistemic_jsd": 0.002
+    },
+    "meta-llama/llama-3.1-8b-instruct": {
+      "n_groups": 100,
+      "k_rollouts": 4,
+      "binary_grpo_active_group_rate": 0.35,
+      "dist_emp_grpo_active_group_rate": 0.99,
+      "dist_ind_grpo_active_group_rate": 0.97,
+      "mean_within_group_std_binary": 0.1636,
+      "mean_within_group_std_dist_emp": 0.0485,
+      "mean_within_group_std_dist_ind": 0.0569,
+      "mean_of_k_brier_emp": 0.3473,
+      "best_of_k_oracle_brier_emp": 0.2858,
+      "brier_oracle_headroom": 0.0616,
+      "mean_of_k_top1_acc": 0.24,
+      "best_of_k_oracle_top1_acc": 0.37,
+      "ensemble_metrics": {
+        "n_samples": 100,
+        "valid_json_rate": 1.0,
+        "top1_accuracy": 0.25,
+        "pairwise_accuracy": 0.4467,
+        "brier_individual": 0.7687,
+        "nll_individual": 1.4276,
+        "ece": 0.0724,
+        "macro_lang_accuracy": 0.25,
+        "worst_group_lang_accuracy": 0.1,
+        "per_language_accuracy": {
+          "en": 0.45,
+          "fr": 0.15,
+          "hi": 0.35,
+          "it": 0.2,
+          "pt": 0.1
+        },
+        "aurc_error": 0.7184,
+        "aurc_brier": 0.777,
+        "mean_pred_entropy": 0.985,
+        "n_distributional_items": 100,
+        "majority_accuracy": 0.23,
+        "brier_empirical": 0.3422,
+        "nll_empirical": 1.4324,
+        "jsd_empirical": 0.2505,
+        "by_disagreement_bucket": {
+          "high": {
+            "n": 35,
+            "brier_empirical": 0.095,
+            "jsd_empirical": 0.0766,
+            "top1_accuracy": 0.2571
+          },
+          "low": {
+            "n": 30,
+            "brier_empirical": 0.6521,
+            "jsd_empirical": 0.4583,
+            "top1_accuracy": 0.1667
+          },
+          "moderate": {
+            "n": 35,
+            "brier_empirical": 0.3237,
+            "jsd_empirical": 0.2462,
+            "top1_accuracy": 0.3143
+          }
+        },
+        "rationale_f1": 0.2103,
+        "n_rationale_items": 31
+      },
+      "mean_epistemic_jsd": 0.0037
+    }
+  },
+  "human_routing": {
+    "google/gemini-2.5-flash-lite": {
+      "budgets": [
+        0.0,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        1.0
+      ],
+      "m_human_votes_per_query": 2,
+      "prior_strength": 2.0,
+      "policies": {
+        "random": {
+          "brier_individual": [
+            0.5096,
+            0.511,
+            0.5131,
+            0.515,
+            0.5163,
+            0.5169,
+            0.5182,
+            0.5172,
+            0.5174,
+            0.5171,
+            0.5184
+          ],
+          "brier_empirical": [
+            0.1012,
+            0.0975,
+            0.0952,
+            0.0911,
+            0.0875,
+            0.0845,
+            0.0815,
+            0.0782,
+            0.0742,
+            0.0703,
+            0.0662
+          ],
+          "top1_accuracy": [
+            0.62,
+            0.624,
+            0.6252,
+            0.6294,
+            0.6312,
+            0.635,
+            0.637,
+            0.6412,
+            0.6448,
+            0.6482,
+            0.65
+          ],
+          "utility_lambda_005": [
+            0.9494,
+            0.9462,
+            0.9424,
+            0.9394,
+            0.9362,
+            0.9327,
+            0.9293,
+            0.9259,
+            0.9229,
+            0.9199,
+            0.9169
+          ]
+        },
+        "predictive_entropy": {
+          "brier_individual": [
+            0.5096,
+            0.5131,
+            0.5075,
+            0.5027,
+            0.4911,
+            0.5122,
+            0.5169,
+            0.5103,
+            0.5173,
+            0.5092,
+            0.5184
+          ],
+          "brier_empirical": [
+            0.1012,
+            0.0977,
+            0.1005,
+            0.0902,
+            0.0805,
+            0.079,
+            0.0749,
+            0.0728,
+            0.0715,
+            0.0656,
+            0.0662
+          ],
+          "top1_accuracy": [
+            0.62,
+            0.63,
+            0.63,
+            0.64,
+            0.65,
+            0.64,
+            0.64,
+            0.64,
+            0.64,
+            0.65,
+            0.65
+          ],
+          "utility_lambda_005": [
+            0.9494,
+            0.9462,
+            0.9398,
+            0.9399,
+            0.9397,
+            0.9355,
+            0.9326,
+            0.9286,
+            0.9242,
+            0.9222,
+            0.9169
+          ]
+        },
+        "self_reported_review": {
+          "brier_individual": [
+            0.5096,
+            0.5131,
+            0.5075,
+            0.5027,
+            0.4911,
+            0.5122,
+            0.5169,
+            0.5143,
+            0.5173,
+            0.5092,
+            0.5184
+          ],
+          "brier_empirical": [
+            0.1012,
+            0.0977,
+            0.1005,
+            0.0902,
+            0.0805,
+            0.079,
+            0.0755,
+            0.073,
+            0.0715,
+            0.0656,
+            0.0662
+          ],
+          "top1_accuracy": [
+            0.62,
+            0.63,
+            0.63,
+            0.64,
+            0.65,
+            0.64,
+            0.64,
+            0.64,
+            0.64,
+            0.65,
+            0.65
+          ],
+          "utility_lambda_005": [
+            0.9494,
+            0.9462,
+            0.9398,
+            0.9399,
+            0.9397,
+            0.9355,
+            0.9323,
+            0.9285,
+            0.9242,
+            0.9222,
+            0.9169
+          ]
+        },
+        "oracle_brier_gain": {
+          "brier_individual": [
+            0.5096,
+            0.4861,
+            0.4764,
+            0.4762,
+            0.4751,
+            0.4589,
+            0.46,
+            0.4597,
+            0.4682,
+            0.4916,
+            0.5184
+          ],
+          "brier_empirical": [
+            0.1012,
+            0.0742,
+            0.0607,
+            0.0521,
+            0.0467,
+            0.0433,
+            0.0423,
+            0.043,
+            0.0462,
+            0.0529,
+            0.0662
+          ],
+          "top1_accuracy": [
+            0.62,
+            0.65,
+            0.65,
+            0.64,
+            0.64,
+            0.67,
+            0.67,
+            0.68,
+            0.68,
+            0.67,
+            0.65
+          ],
+          "utility_lambda_005": [
+            0.9494,
+            0.9579,
+            0.9597,
+            0.9589,
+            0.9566,
+            0.9533,
+            0.9488,
+            0.9435,
+            0.9369,
+            0.9286,
+            0.9169
+          ]
+        }
+      }
+    },
+    "qwen/qwen3-30b-a3b-instruct-2507": {
+      "budgets": [
+        0.0,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        1.0
+      ],
+      "m_human_votes_per_query": 2,
+      "prior_strength": 2.0,
+      "policies": {
+        "random": {
+          "brier_individual": [
+            0.7216,
+            0.7089,
+            0.6957,
+            0.6834,
+            0.6708,
+            0.6564,
+            0.641,
+            0.6245,
+            0.61,
+            0.5938,
+            0.5814
+          ],
+          "brier_empirical": [
+            0.2929,
+            0.2765,
+            0.2597,
+            0.2415,
+            0.2251,
+            0.2081,
+            0.1904,
+            0.1727,
+            0.1552,
+            0.1367,
+            0.1191
+          ],
+          "top1_accuracy": [
+            0.59,
+            0.5846,
+            0.5812,
+            0.5746,
+            0.5682,
+            0.5634,
+            0.5592,
+            0.5554,
+            0.5516,
+            0.5466,
+            0.54
+          ],
+          "utility_lambda_005": [
+            0.8535,
+            0.8567,
+            0.8602,
+            0.8643,
+            0.8674,
+            0.8709,
+            0.8748,
+            0.8786,
+            0.8824,
+            0.8867,
+            0.8904
+          ]
+        },
+        "predictive_entropy": {
+          "brier_individual": [
+            0.7216,
+            0.6991,
+            0.6854,
+            0.6766,
+            0.6786,
+            0.6641,
+            0.6474,
+            0.6456,
+            0.6153,
+            0.5862,
+            0.5814
+          ],
+          "brier_empirical": [
+            0.2929,
+            0.2763,
+            0.2556,
+            0.2302,
+            0.2209,
+            0.1985,
+            0.1845,
+            0.1626,
+            0.1423,
+            0.1203,
+            0.1191
+          ],
+          "top1_accuracy": [
+            0.59,
+            0.58,
+            0.56,
+            0.55,
+            0.52,
+            0.52,
+            0.52,
+            0.51,
+            0.53,
+            0.54,
+            0.54
+          ],
+          "utility_lambda_005": [
+            0.8535,
+            0.8569,
+            0.8622,
+            0.8699,
+            0.8696,
+            0.8757,
+            0.8777,
+            0.8837,
+            0.8888,
+            0.8949,
+            0.8904
+          ]
+        },
+        "self_reported_review": {
+          "brier_individual": [
+            0.7216,
+            0.7079,
+            0.6866,
+            0.6809,
+            0.6695,
+            0.6688,
+            0.6532,
+            0.6482,
+            0.6244,
+            0.5851,
+            0.5814
+          ],
+          "brier_empirical": [
+            0.2929,
+            0.2772,
+            0.2513,
+            0.2365,
+            0.2172,
+            0.1996,
+            0.1852,
+            0.1685,
+            0.1443,
+            0.1249,
+            0.1191
+          ],
+          "top1_accuracy": [
+            0.59,
+            0.57,
+            0.55,
+            0.53,
+            0.53,
+            0.52,
+            0.52,
+            0.51,
+            0.52,
+            0.53,
+            0.54
+          ],
+          "utility_lambda_005": [
+            0.8535,
+            0.8564,
+            0.8644,
+            0.8668,
+            0.8714,
+            0.8752,
+            0.8774,
+            0.8808,
+            0.8878,
+            0.8925,
+            0.8904
+          ]
+        },
+        "oracle_brier_gain": {
+          "brier_individual": [
+            0.7216,
+            0.6781,
+            0.6253,
+            0.6168,
+            0.609,
+            0.5928,
+            0.582,
+            0.5753,
+            0.5581,
+            0.5525,
+            0.5814
+          ],
+          "brier_empirical": [
+            0.2929,
+            0.2412,
+            0.2,
+            0.169,
+            0.1463,
+            0.1295,
+            0.1163,
+            0.1085,
+            0.1048,
+            0.1065,
+            0.1191
+          ],
+          "top1_accuracy": [
+            0.59,
+            0.6,
+            0.61,
+            0.6,
+            0.6,
+            0.58,
+            0.57,
+            0.56,
+            0.55,
+            0.56,
+            0.54
+          ],
+          "utility_lambda_005": [
+            0.8535,
+            0.8744,
+            0.89,
+            0.9005,
+            0.9068,
+            0.9102,
+            0.9118,
+            0.9108,
+            0.9076,
+            0.9017,
+            0.8904
+          ]
+        },
+        "epistemic_rollout_jsd": {
+          "brier_individual": [
+            0.7216,
+            0.716,
+            0.6908,
+            0.6816,
+            0.6605,
+            0.6468,
+            0.6292,
+            0.605,
+            0.5952,
+            0.585,
+            0.5814
+          ],
+          "brier_empirical": [
+            0.2929,
+            0.2844,
+            0.2624,
+            0.2472,
+            0.2235,
+            0.2158,
+            0.1953,
+            0.1774,
+            0.1588,
+            0.1458,
+            0.1191
+          ],
+          "top1_accuracy": [
+            0.59,
+            0.61,
+            0.62,
+            0.62,
+            0.61,
+            0.6,
+            0.6,
+            0.6,
+            0.56,
+            0.55,
+            0.54
+          ],
+          "utility_lambda_005": [
+            0.8535,
+            0.8528,
+            0.8588,
+            0.8614,
+            0.8682,
+            0.8671,
+            0.8724,
+            0.8763,
+            0.8806,
+            0.8821,
+            0.8904
+          ]
+        }
+      }
+    },
+    "meta-llama/llama-3.1-8b-instruct": {
+      "budgets": [
+        0.0,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        1.0
+      ],
+      "m_human_votes_per_query": 2,
+      "prior_strength": 2.0,
+      "policies": {
+        "random": {
+          "brier_individual": [
+            0.774,
+            0.7574,
+            0.7401,
+            0.7241,
+            0.7071,
+            0.6879,
+            0.668,
+            0.6469,
+            0.6282,
+            0.6074,
+            0.5909
+          ],
+          "brier_empirical": [
+            0.3523,
+            0.3317,
+            0.31,
+            0.2874,
+            0.2666,
+            0.2448,
+            0.2225,
+            0.1998,
+            0.1775,
+            0.1541,
+            0.132
+          ],
+          "top1_accuracy": [
+            0.23,
+            0.2562,
+            0.2874,
+            0.3096,
+            0.3396,
+            0.372,
+            0.4022,
+            0.4356,
+            0.466,
+            0.4952,
+            0.52
+          ],
+          "utility_lambda_005": [
+            0.8239,
+            0.8292,
+            0.835,
+            0.8413,
+            0.8467,
+            0.8526,
+            0.8587,
+            0.8651,
+            0.8713,
+            0.8779,
+            0.884
+          ]
+        },
+        "predictive_entropy": {
+          "brier_individual": [
+            0.774,
+            0.7489,
+            0.7435,
+            0.7144,
+            0.6817,
+            0.65,
+            0.6517,
+            0.6357,
+            0.6433,
+            0.6228,
+            0.5909
+          ],
+          "brier_empirical": [
+            0.3523,
+            0.3216,
+            0.3067,
+            0.2815,
+            0.257,
+            0.2367,
+            0.2202,
+            0.2015,
+            0.1811,
+            0.1514,
+            0.132
+          ],
+          "top1_accuracy": [
+            0.23,
+            0.26,
+            0.28,
+            0.34,
+            0.38,
+            0.42,
+            0.42,
+            0.44,
+            0.45,
+            0.48,
+            0.52
+          ],
+          "utility_lambda_005": [
+            0.8239,
+            0.8342,
+            0.8367,
+            0.8443,
+            0.8515,
+            0.8567,
+            0.8599,
+            0.8643,
+            0.8695,
+            0.8793,
+            0.884
+          ]
+        },
+        "self_reported_review": {
+          "brier_individual": [
+            0.774,
+            0.748,
+            0.7327,
+            0.7288,
+            0.7027,
+            0.6786,
+            0.6602,
+            0.6583,
+            0.6606,
+            0.6241,
+            0.5909
+          ],
+          "brier_empirical": [
+            0.3523,
+            0.3274,
+            0.3053,
+            0.2871,
+            0.2669,
+            0.2446,
+            0.2241,
+            0.1979,
+            0.1788,
+            0.1529,
+            0.132
+          ],
+          "top1_accuracy": [
+            0.23,
+            0.27,
+            0.28,
+            0.31,
+            0.36,
+            0.41,
+            0.43,
+            0.43,
+            0.45,
+            0.49,
+            0.52
+          ],
+          "utility_lambda_005": [
+            0.8239,
+            0.8313,
+            0.8373,
+            0.8415,
+            0.8466,
+            0.8527,
+            0.858,
+            0.8661,
+            0.8706,
+            0.8785,
+            0.884
+          ]
+        },
+        "oracle_brier_gain": {
+          "brier_individual": [
+            0.774,
+            0.7215,
+            0.6698,
+            0.653,
+            0.6163,
+            0.6068,
+            0.5962,
+            0.5785,
+            0.5662,
+            0.5581,
+            0.5909
+          ],
+          "brier_empirical": [
+            0.3523,
+            0.2917,
+            0.2393,
+            0.1994,
+            0.1702,
+            0.148,
+            0.1327,
+            0.1223,
+            0.1182,
+            0.1202,
+            0.132
+          ],
+          "top1_accuracy": [
+            0.23,
+            0.32,
+            0.37,
+            0.4,
+            0.46,
+            0.48,
+            0.48,
+            0.51,
+            0.54,
+            0.54,
+            0.52
+          ],
+          "utility_lambda_005": [
+            0.8239,
+            0.8491,
+            0.8704,
+            0.8853,
+            0.8949,
+            0.901,
+            0.9037,
+            0.9039,
+            0.9009,
+            0.8949,
+            0.884
+          ]
+        },
+        "epistemic_rollout_jsd": {
+          "brier_individual": [
+            0.774,
+            0.7535,
+            0.7261,
+            0.7052,
+            0.6684,
+            0.6554,
+            0.6358,
+            0.6268,
+            0.6163,
+            0.6021,
+            0.5909
+          ],
+          "brier_empirical": [
+            0.3523,
+            0.3238,
+            0.3027,
+            0.2832,
+            0.2548,
+            0.2269,
+            0.1963,
+            0.1808,
+            0.1558,
+            0.1402,
+            0.132
+          ],
+          "top1_accuracy": [
+            0.23,
+            0.28,
+            0.32,
+            0.34,
+            0.38,
+            0.42,
+            0.47,
+            0.5,
+            0.52,
+            0.53,
+            0.52
+          ],
+          "utility_lambda_005": [
+            0.8239,
+            0.8331,
+            0.8387,
+            0.8434,
+            0.8526,
+            0.8615,
+            0.8718,
+            0.8746,
+            0.8821,
+            0.8849,
+            0.884
+          ]
+        }
+      }
+    }
+  }
+}

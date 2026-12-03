@@ -49,9 +49,9 @@ class VastClient:
         if prefer_40gb:
             tiers.append(
                 {
-                    "gpu_ram": {"gte": 38000},
+                    "gpu_ram": {"gte": 44000},
                     "dph_total": {"lte": max_dph},
-                    "gpu_name": {"in": ["A100 SXM4", "A100 PCIE", "RTX A6000", "L40", "L40S", "A40", "RTX 4090"]},
+                    "gpu_name": {"in": ["RTX A6000", "L40", "L40S", "A40", "RTX 4090", "A100 SXM4", "A100 PCIE"]},
                 }
             )
         tiers.append(
@@ -157,6 +157,18 @@ class VastClient:
                 return resp.text
         return None
 
+    def stop_instance(self, inst_id: int) -> Dict[str, Any]:
+        r = requests.put(
+            f"{BASE}/instances/{inst_id}",
+            headers=self.headers,
+            json={"state": "stopped"},
+            timeout=30,
+        )
+        try:
+            return r.json()
+        except Exception:
+            return {"status_code": r.status_code, "text": r.text}
+
     def destroy_instance(self, inst_id: int) -> Dict[str, Any]:
         r = requests.delete(f"{BASE}/instances/{inst_id}", headers=self.headers, timeout=30)
         try:
@@ -176,11 +188,26 @@ def extract_json_between_markers(text: str) -> Optional[Dict[str, Any]]:
     return json.loads(blob)
 
 
+def stop_and_cat_file(vc: VastClient, inst_id: int, remote_path: str) -> Optional[str]:
+    """Stop a running Vast.ai instance so `command/{id}` (cat) is permitted, then read remote_path."""
+    print(f"Stopping instance {inst_id} briefly to read {remote_path} via Vast HTTPS command API...", flush=True)
+    vc.stop_instance(inst_id)
+    for _ in range(24):
+        time.sleep(5)
+        info = vc.get_instance(inst_id)
+        st = info.get("actual_status") or info.get("cur_state") or ""
+        if st in ("exited", "stopped"):
+            break
+    return vc.exec_command(inst_id, f"cat {remote_path}", wait_s=4.0)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--attach-id", type=int, default=0, help="Attach monitor to an existing Vast.ai instance ID")
+    parser.add_argument("--destroy-only-on-finish", action="store_true", help="Do not destroy on poll-window timeout (for chunked monitoring)")
     parser.add_argument("--max-dph", type=float, default=0.46)
     parser.add_argument("--disk-gb", type=int, default=45)
-    parser.add_argument("--max-minutes", type=int, default=70)
+    parser.add_argument("--max-minutes", type=int, default=8)
     parser.add_argument("--train-limit", type=int, default=200)
     parser.add_argument("--eval-limit", type=int, default=100)
     parser.add_argument("--grpo-steps", type=int, default=30)
@@ -192,105 +219,131 @@ def main() -> None:
     start_credit = vc.user_credit()
     print(f"Vast.ai starting credit: ${start_credit:.4f}", flush=True)
 
-    offer = vc.search_best_offer(max_dph=args.max_dph, prefer_40gb=args.prefer_40gb)
-    print(
-        f"Selected offer id={offer['id']}: {offer['gpu_name']} ({offer['gpu_ram']/1024:.0f}GB VRAM) "
-        f"@ ${offer['dph_total']:.3f}/hr | disk=${offer.get('storage_cost',0):.2f}/GB/mo | "
-        f"down={offer.get('inet_down',0):.0f}Mbps | rel={offer.get('reliability2',0):.3f}",
-        flush=True,
-    )
-
-    onstart = (
-        "mkdir -p /workspace; "
-        f"export PJ_TRAIN_LIMIT={args.train_limit} "
-        f"PJ_EVAL_LIMIT={args.eval_limit} "
-        f"PJ_GRPO_STEPS={args.grpo_steps} "
-        f"PJ_SFT_EPOCHS={args.sft_epochs} "
-        f"PJ_NUM_GEN=4; "
-        "nohup bash -lc 'curl -fsSL https://raw.githubusercontent.com/neelgandhi108/PluralJudge-RL/main/scripts/vast_run.sh | bash' "
-        "> /workspace/pj_run.log 2>&1 &"
-    )
-
-    inst_id: Optional[int] = None
+    inst_id: Optional[int] = args.attach_id if args.attach_id > 0 else None
     final_summary: Optional[Dict[str, Any]] = None
+    should_destroy = False
     t0 = time.time()
 
     try:
-        inst_id = vc.create_instance(offer["id"], disk_gb=args.disk_gb, onstart=onstart)
-        print(f"Created Vast.ai instance id={inst_id} (disk={args.disk_gb}GB). Waiting for running state...", flush=True)
+        if inst_id is None:
+            offer = vc.search_best_offer(max_dph=args.max_dph, prefer_40gb=args.prefer_40gb)
+            print(
+                f"Selected offer id={offer['id']}: {offer['gpu_name']} ({offer['gpu_ram']/1024:.0f}GB VRAM) "
+                f"@ ${offer['dph_total']:.3f}/hr | disk=${offer.get('storage_cost',0):.2f}/GB/mo | "
+                f"down={offer.get('inet_down',0):.0f}Mbps | rel={offer.get('reliability2',0):.3f}",
+                flush=True,
+            )
+            onstart = (
+                "mkdir -p /workspace; "
+                f"export PJ_TRAIN_LIMIT={args.train_limit} "
+                f"PJ_EVAL_LIMIT={args.eval_limit} "
+                f"PJ_GRPO_STEPS={args.grpo_steps} "
+                f"PJ_SFT_EPOCHS={args.sft_epochs} "
+                f"PJ_NUM_GEN=4; "
+                "nohup bash -lc 'curl -fsSL https://raw.githubusercontent.com/neelgandhi108/PluralJudge-RL/main/scripts/vast_run.sh | bash' "
+                "> /workspace/pj_run.log 2>&1 &"
+            )
+            inst_id = vc.create_instance(offer["id"], disk_gb=args.disk_gb, onstart=onstart)
+            print(f"Created Vast.ai instance id={inst_id} (disk={args.disk_gb}GB).", flush=True)
+        else:
+            print(f"Attached to existing Vast.ai instance id={inst_id}.", flush=True)
 
-        # Wait until instance is running
-        for _ in range(40):
-            info = vc.get_instance(inst_id)
-            st = info.get("actual_status") or info.get("cur_state") or "unknown"
-            if st == "running":
-                print(f"Instance {inst_id} is RUNNING ({time.time()-t0:.0f}s elapsed).", flush=True)
-                break
-            print(f"  status={st} ({time.time()-t0:.0f}s)...", flush=True)
-            time.sleep(10)
-
-        # Poll remote log via HTTPS command API until done or timeout
+        # Poll container logs & GPU telemetry until completion or poll window ends
         deadline = t0 + args.max_minutes * 60
-        last_line_printed = ""
+        seen_clean: set[str] = set()
+        idle_after_active_polls = 0
+        saw_gpu_active = False
+
         while time.time() < deadline:
-            time.sleep(30)
+            info = vc.get_instance(inst_id)
+            st = info.get("actual_status") or "unknown"
+            gpu_u = float(info.get("gpu_util") or 0.0)
+            disk_u = info.get("disk_usage")
             elapsed_m = (time.time() - t0) / 60.0
-            tail_txt = vc.exec_command(inst_id, "tail -n 20 /workspace/pj_run.log 2>/dev/null || echo WAITING_FOR_LOG", wait_s=3.0)
-            if not tail_txt:
-                tail_txt = vc.fetch_logs(inst_id, tail=40) or ""
+            if gpu_u >= 15.0:
+                saw_gpu_active = True
+                idle_after_active_polls = 0
+            elif saw_gpu_active and gpu_u < 2.0:
+                idle_after_active_polls += 1
 
-            lines = [l for l in tail_txt.splitlines() if l.strip()]
-            latest = lines[-1] if lines else "(empty)"
-            if latest != last_line_printed:
-                print(f"[{elapsed_m:5.1f}m] {latest[:160]}", flush=True)
-                last_line_printed = latest
+            logs_txt = vc.fetch_logs(inst_id, tail=400) or ""
+            clean_lines = [
+                l.strip()
+                for l in logs_txt.splitlines()
+                if l.strip()
+                and "ssh6.vast.ai" not in l
+                and "ssh: connect to host" not in l
+                and not l.strip().startswith("Thu Dec")
+                and not l.strip().startswith("Fri Dec")
+            ]
+            new_lines = [l for l in clean_lines if l not in seen_clean]
+            for nl in new_lines[-10:]:
+                print(f"[{elapsed_m:4.1f}m | gpu={gpu_u:4.0f}% | disk={disk_u:.1f}G] {nl[:160]}", flush=True)
+                seen_clean.add(nl)
+            if not new_lines:
+                print(f"[{elapsed_m:4.1f}m | st={st} | gpu={gpu_u:4.0f}% | disk={disk_u:.1f}G] (training in progress...)", flush=True)
 
-            if "===PLURALJUDGE_DONE===" in tail_txt or "=== [VAST] ALL_FINISHED ===" in tail_txt:
-                print(f"\nDetected completion at {elapsed_m:.1f}m! Fetching results/gpu_ablation_summary.json...", flush=True)
-                raw_json = vc.exec_command(inst_id, "cat /workspace/PluralJudge-RL/results/gpu_ablation_summary.json", wait_s=3.0)
-                if raw_json:
-                    try:
-                        idx = raw_json.find("{")
-                        if idx != -1:
-                            final_summary = json.loads(raw_json[idx:])
-                    except Exception as exc:
-                        print(f"Direct JSON parse fallback ({exc}); trying full log markers...", flush=True)
+            if "===PLURALJUDGE_DONE===" in logs_txt or "=== [VAST] ALL_FINISHED ===" in logs_txt:
+                print(f"\nDetected completion in logs!", flush=True)
+                should_destroy = True
+                big_logs = vc.fetch_logs(inst_id, tail=1500) or logs_txt
+                final_summary = extract_json_between_markers(big_logs)
                 if final_summary is None:
-                    full_log = vc.exec_command(inst_id, "tail -n 200 /workspace/pj_run.log", wait_s=4.0) or ""
-                    final_summary = extract_json_between_markers(full_log)
+                    raw = stop_and_cat_file(vc, inst_id, "/workspace/PluralJudge-RL/results/gpu_ablation_summary.json")
+                    if raw and "{" in raw:
+                        final_summary = json.loads(raw[raw.find("{") :])
                 break
 
-            if "===PLURALJUDGE_FAILED===" in tail_txt or "CUDA out of memory" in tail_txt:
-                err_tail = vc.exec_command(inst_id, "tail -n 80 /workspace/pj_run.log", wait_s=3.0) or tail_txt
-                print("\n!!! REMOTE ERROR DETECTED !!!\n" + err_tail, flush=True)
-                raw_partial = vc.exec_command(inst_id, "cat /workspace/PluralJudge-RL/results/gpu_ablation_summary.json 2>/dev/null || true", wait_s=3.0)
-                if raw_partial and "{" in raw_partial:
+            if "===PLURALJUDGE_FAILED===" in logs_txt or "CUDA out of memory" in logs_txt:
+                print("\n!!! REMOTE ERROR DETECTED IN LOGS !!!", flush=True)
+                should_destroy = True
+                for cl in clean_lines[-40:]:
+                    print("  " + cl, flush=True)
+                raw = stop_and_cat_file(vc, inst_id, "/workspace/PluralJudge-RL/results/gpu_ablation_summary.json")
+                if raw and "{" in raw:
                     try:
-                        final_summary = json.loads(raw_partial[raw_partial.find("{") :])
+                        final_summary = json.loads(raw[raw.find("{") :])
                     except Exception:
                         pass
                 break
+
+            if idle_after_active_polls >= 6:
+                print("\nGPU went idle for 3m; stopping to check completion & collect results...", flush=True)
+                should_destroy = True
+                raw = stop_and_cat_file(vc, inst_id, "/workspace/PluralJudge-RL/results/gpu_ablation_summary.json")
+                if raw and "{" in raw:
+                    try:
+                        final_summary = json.loads(raw[raw.find("{") :])
+                    except Exception:
+                        pass
+                log_dump = vc.exec_command(inst_id, "cat /workspace/pj_run.log", wait_s=4.0) or ""
+                print("--- REMOTE pj_run.log TAIL ---\n" + log_dump[-2500:], flush=True)
+                if final_summary is None:
+                    final_summary = extract_json_between_markers(log_dump)
+                break
+
+            time.sleep(35)
+
+        if not args.destroy_only_on_finish:
+            should_destroy = True
 
         if final_summary is not None:
             out_path = ROOT / "results" / "gpu_ablation_summary.json"
             out_path.parent.mkdir(parents=True, exist_ok=True)
             with open(out_path, "w", encoding="utf-8") as f:
                 json.dump(final_summary, f, indent=2, ensure_ascii=False)
-            print(f"SAVED GPU RESULTS -> {out_path}", flush=True)
-        else:
-            print("WARNING: No final JSON summary retrieved before timeout/exit.", flush=True)
+            print(f"\nSAVED GPU RESULTS -> {out_path}", flush=True)
+        elif not should_destroy:
+            print(f"\nPoll window ({args.max_minutes}m) reached while job is still healthy & active. Keeping instance {inst_id} running.", flush=True)
 
     finally:
-        if inst_id is not None:
-            print(f"\nDestroying Vast.ai instance id={inst_id} (releasing GPU + all storage)...", flush=True)
+        if inst_id is not None and should_destroy:
+            print(f"\nDestroying Vast.ai instance id={inst_id} (releasing GPU + ALL storage)...", flush=True)
             dres = vc.destroy_instance(inst_id)
             print(f"Destroy response: {dres}", flush=True)
-        time.sleep(3)
+        time.sleep(2)
         end_credit = vc.user_credit()
-        print(
-            f"Vast.ai ending credit: ${end_credit:.4f} (Total GPU+storage spent: ${max(0.0, start_credit - end_credit):.4f})",
-            flush=True,
-        )
+        print(f"Vast.ai current credit: ${end_credit:.4f}", flush=True)
 
 
 if __name__ == "__main__":

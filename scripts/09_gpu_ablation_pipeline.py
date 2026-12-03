@@ -271,7 +271,7 @@ def run_sft_dist(
     train_samples: Sequence[Dict[str, Any]],
     out_dir: Path,
     epochs: int = 2,
-    lr: float = 1e-4,
+    lr: float = 2e-5,
     lora_r: int = 16,
 ) -> Path:
     import torch
@@ -280,29 +280,35 @@ def run_sft_dist(
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from trl import SFTConfig, SFTTrainer
 
-    print(f"\n>>> Training M1_sft_dist ({len(train_samples)} samples, {epochs} epochs, lr={lr})...", flush=True)
+    print(f"\n>>> Training M1_sft_dist ({len(train_samples)} samples, {epochs} epochs, lr={lr}, completion-only loss)...", flush=True)
     t0 = time.time()
     tokenizer = AutoTokenizer.from_pretrained(model_name, trust_remote_code=True)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    texts = []
+    # Use prompt/completion columns so TRL computes cross-entropy loss ONLY on assistant JSON completion tokens
+    rows = []
     for s in train_samples:
-        msgs = build_v2_messages(s, "pluralistic_dist") + [{"role": "assistant", "content": make_sft_target_json(s)}]
+        msgs = build_v2_messages(s, "pluralistic_dist")
         try:
-            txt = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=False, enable_thinking=False)
+            prompt_str = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
         except TypeError:
-            txt = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=False)
-        texts.append({"text": txt})
-    ds = Dataset.from_list(texts)
+            prompt_str = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+        completion_str = make_sft_target_json(s) + (tokenizer.eos_token or "")
+        rows.append({"prompt": prompt_str, "completion": completion_str})
+    ds = Dataset.from_list(rows)
 
     model = AutoModelForCausalLM.from_pretrained(
         model_name,
-        torch_dtype=torch.bfloat16,
+        dtype=torch.bfloat16,
         device_map="auto",
         trust_remote_code=True,
     )
-    model.config.use_cache = False
+    vram_gb = (torch.cuda.get_device_properties(0).total_memory / 1e9) if torch.cuda.is_available() else 0.0
+    use_gc = vram_gb < 42.0
+    if use_gc:
+        model.config.use_cache = False
+        model.enable_input_require_grads()
 
     lora_cfg = LoraConfig(
         r=lora_r,
@@ -319,19 +325,22 @@ def run_sft_dist(
         "num_train_epochs": epochs,
         "per_device_train_batch_size": 2,
         "gradient_accumulation_steps": 4,
-        "gradient_checkpointing": True,
+        "gradient_checkpointing": use_gc,
+        "gradient_checkpointing_kwargs": {"use_reentrant": False} if use_gc else None,
+        "completion_only_loss": True,
         "bf16": True,
         "logging_steps": 10,
         "save_strategy": "no",
         "report_to": "none",
-        "dataset_text_field": "text",
         "warmup_ratio": 0.1,
         "lr_scheduler_type": "cosine",
     }
+    if not use_gc:
+        sft_raw.pop("gradient_checkpointing_kwargs", None)
     if "max_length" in sft_params:
-        sft_raw["max_length"] = 2048
+        sft_raw["max_length"] = 1800
     elif "max_seq_length" in sft_params:
-        sft_raw["max_seq_length"] = 2048
+        sft_raw["max_seq_length"] = 1800
     sft_args = SFTConfig(**filter_kwargs(SFTConfig, sft_raw))
 
     tr_params = inspect.signature(SFTTrainer.__init__).parameters
@@ -444,23 +453,30 @@ def run_grpo(
             stds.append(sd)
             if sd > 1e-6:
                 active += 1
-        step_logs.append(
-            {
-                "mean_reward": round(float(np.mean(rewards)), 4),
-                "mean_group_std": round(float(np.mean(stds)), 4),
-                "active_group_rate": round(active / n_groups, 4),
-                "valid_rate": round(valid_c / max(1, len(rewards)), 4),
-            }
-        )
+        rec = {
+            "mean_reward": round(float(np.mean(rewards)), 4),
+            "mean_group_std": round(float(np.mean(stds)), 4),
+            "active_group_rate": round(active / n_groups, 4),
+            "valid_rate": round(valid_c / max(1, len(rewards)), 4),
+        }
+        step_logs.append(rec)
+        if len(step_logs) % 4 == 0:
+            print(f"    [GRPO {mode} call {len(step_logs):3d}] {rec}", flush=True)
         return rewards
 
     model = AutoModelForCausalLM.from_pretrained(
         base_model_or_merged,
-        torch_dtype=torch.bfloat16,
+        dtype=torch.bfloat16,
         device_map="auto",
         trust_remote_code=True,
     )
-    model.config.use_cache = False
+    vram_gb = (torch.cuda.get_device_properties(0).total_memory / 1e9) if torch.cuda.is_available() else 0.0
+    use_gc = vram_gb < 38.0
+    if use_gc:
+        model.enable_input_require_grads()
+    else:
+        # Keep KV cache enabled during GRPO generation (10-15x faster rollouts!)
+        model.config.use_cache = True
 
     lora_cfg = LoraConfig(
         r=lora_r,
@@ -475,12 +491,12 @@ def run_grpo(
         "learning_rate": lr,
         "max_steps": max_steps,
         "num_generations": num_generations,
-        "max_prompt_length": 1400,
-        "max_completion_length": 260,
+        "max_prompt_length": 1280,
+        "max_completion_length": 240,
         "per_device_train_batch_size": num_generations,
         "generation_batch_size": num_generations,
-        "gradient_accumulation_steps": 4,
-        "gradient_checkpointing": True,
+        "gradient_accumulation_steps": 2,
+        "gradient_checkpointing": use_gc,
         "beta": 0.04,
         "temperature": temperature,
         "bf16": True,
@@ -490,6 +506,8 @@ def run_grpo(
         "warmup_ratio": 0.1,
         "lr_scheduler_type": "cosine",
     }
+    if use_gc:
+        grpo_raw["gradient_checkpointing_kwargs"] = {"use_reentrant": False}
     grpo_args = GRPOConfig(**filter_kwargs(GRPOConfig, grpo_raw))
 
     g_params = inspect.signature(GRPOTrainer.__init__).parameters
@@ -532,13 +550,14 @@ def load_adapter_for_eval(base_model: str, adapter_dir: Optional[Path]):
     tok = AutoTokenizer.from_pretrained(base_model, trust_remote_code=True)
     mdl = AutoModelForCausalLM.from_pretrained(
         base_model,
-        torch_dtype=torch.bfloat16,
+        dtype=torch.bfloat16,
         device_map="auto",
         trust_remote_code=True,
     )
     if adapter_dir is not None:
         mdl = PeftModel.from_pretrained(mdl, str(adapter_dir))
         mdl = mdl.merge_and_unload()
+    mdl.config.use_cache = True
     return mdl, tok
 
 
@@ -549,10 +568,11 @@ def main() -> None:
     parser.add_argument("--eval-file", type=str, default="data/gpu_splits/eval_fast_200.json")
     parser.add_argument("--train-limit", type=int, default=200)
     parser.add_argument("--eval-limit", type=int, default=100)
-    parser.add_argument("--grpo-steps", type=int, default=30)
+    parser.add_argument("--grpo-steps", type=int, default=25)
     parser.add_argument("--sft-epochs", type=int, default=2)
     parser.add_argument("--num-generations", type=int, default=4)
     parser.add_argument("--eval-batch-size", type=int, default=0, help="0 = auto based on VRAM")
+    parser.add_argument("--reuse-m0", type=str, default="", help="Optional JSON path to reuse deterministic M0 base results")
     parser.add_argument("--cleanup-checkpoints", action="store_true", default=True)
     parser.add_argument("--out", type=str, default="results/gpu_ablation_summary.json")
     args = parser.parse_args()
@@ -562,7 +582,7 @@ def main() -> None:
     gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
     vram_gb = (torch.cuda.get_device_properties(0).total_memory / 1e9) if torch.cuda.is_available() else 0.0
     if args.eval_batch_size <= 0:
-        args.eval_batch_size = 16 if vram_gb >= 35.0 else 8
+        args.eval_batch_size = 20 if vram_gb >= 38.0 else 8
     print(f"GPU: {gpu_name} ({vram_gb:.1f} GB VRAM) | eval_batch_size={args.eval_batch_size}", flush=True)
 
     t_global = time.time()
@@ -619,18 +639,27 @@ def main() -> None:
         with open(out_path, "w", encoding="utf-8") as f:
             json.dump(summary, f, indent=2, ensure_ascii=False)
 
-    # 1. Zero-shot base evaluations (M0_base_majority + M0_base_plural)
-    print(f"\n=== 1/5: Evaluating Base {args.model} ===", flush=True)
-    mdl, tok = load_adapter_for_eval(args.model, None)
-    summary["methods"]["M0_base_majority"] = evaluate_and_summarize(
-        mdl, tok, eval_samples, perm_samples, condition="majority_binary", batch_size=args.eval_batch_size, run_perm=False
-    )
-    summary["methods"]["M0_base_plural"] = evaluate_and_summarize(
-        mdl, tok, eval_samples, perm_samples, condition="pluralistic_dist", batch_size=args.eval_batch_size, run_perm=True
-    )
-    del mdl, tok
-    free_gpu()
-    _save()
+    # 1. Zero-shot base evaluations (reuse cached deterministic M0 if provided)
+    reuse_path = (ROOT / args.reuse_m0) if args.reuse_m0 else None
+    if reuse_path and reuse_path.exists():
+        print(f"\n=== 1/5: Reusing deterministic M0 base results from {reuse_path} ===", flush=True)
+        prev = json.load(open(reuse_path, encoding="utf-8"))
+        for k in ("M0_base_majority", "M0_base_plural"):
+            if k in prev.get("methods", {}):
+                summary["methods"][k] = prev["methods"][k]
+        _save()
+    else:
+        print(f"\n=== 1/5: Evaluating Base {args.model} ===", flush=True)
+        mdl, tok = load_adapter_for_eval(args.model, None)
+        summary["methods"]["M0_base_majority"] = evaluate_and_summarize(
+            mdl, tok, eval_samples, perm_samples, condition="majority_binary", batch_size=args.eval_batch_size, run_perm=False
+        )
+        summary["methods"]["M0_base_plural"] = evaluate_and_summarize(
+            mdl, tok, eval_samples, perm_samples, condition="pluralistic_dist", batch_size=args.eval_batch_size, run_perm=True
+        )
+        del mdl, tok
+        free_gpu()
+        _save()
 
     # 2. Distributional SFT (M1_sft_dist) — Critical Section 12 Control
     print("\n=== 2/5: Distributional SFT (M1_sft_dist) ===", flush=True)

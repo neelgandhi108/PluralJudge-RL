@@ -40,9 +40,10 @@ python3 -u scripts/09_gpu_ablation_pipeline.py \
     --model "${PJ_MODEL:-Qwen/Qwen3-4B-Instruct-2507}" \
     --train-limit "${PJ_TRAIN_LIMIT:-200}" \
     --eval-limit "${PJ_EVAL_LIMIT:-100}" \
-    --grpo-steps "${PJ_GRPO_STEPS:-30}" \
+    --grpo-steps "${PJ_GRPO_STEPS:-25}" \
     --sft-epochs "${PJ_SFT_EPOCHS:-2}" \
     --num-generations "${PJ_NUM_GEN:-4}" \
+    --reuse-m0 "results/gpu_ablation_partial_m0_m1.json" \
     --cleanup-checkpoints \
     --out results/gpu_ablation_summary.json
 

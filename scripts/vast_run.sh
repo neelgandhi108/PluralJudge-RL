@@ -2,6 +2,11 @@
 set -euo pipefail
 trap 'echo "===PLURALJUDGE_FAILED=== exit=$?"' ERR
 
+# Mirror output to Docker PID 1 stdout so Vast.ai request_logs captures live progress
+if [ -w /proc/1/fd/1 ]; then
+    exec > >(tee -a /proc/1/fd/1) 2>&1
+fi
+
 # Activate Vast.ai PyTorch venv if present
 if [ -f /venv/main/bin/activate ]; then
     # shellcheck disable=SC1091

@@ -78,6 +78,32 @@ We evaluate routing policies (Random, Judge Self-Review Flag, Predictive Entropy
 ### 2.4 Statistical Rigor: Annotator-Clustered Bootstrap Inference
 Because annotators contribute repeated observations (`205` unique target annotators across `500` items in Scale-500), treating examples as i.i.d. understates variance. All 95% confidence intervals and paired two-sided $p$-values in [metrics.py](../src/pluraljudge/metrics.py) and [07_analyze_scale500.py](../scripts/07_analyze_scale500.py) use **annotator-clustered non-parametric bootstrap** (`2,000` cluster resamples). Invalid JSON outputs are never dropped; they receive uniform fallback (`0.25` each) and `0` top-1 credit (strict intent-to-treat).
 
+### 2.5 Theoretical Analysis: Proper Scoring Rules in Group-Relative Policy Optimization
+
+Let $x = (q, \{r_1, \dots, r_K\})$ ($K=4$) denote a prompt with $K$ candidate responses, $c$ optional evaluator/cultural context, and $Y \sim p^*(x, c) \in \Delta^{K-1}$ a random human evaluator's preference. Two short propositions (numerically verified in [test_theory_propositions.py](../tests/test_theory_propositions.py)) explain *why* proper-scoring RL recovers calibrated preference distributions even from single-vote data and *why* it eliminates dead gradient groups in GRPO.
+
+**Proposition 1 (Single-Vote Distributional Recovery & Token-CE Mismatch).**
+*For the scaled negative Brier reward $R_{\text{dist}}(\hat{p}, q) = 1 - \frac{1}{2}\|\hat{p} - q\|_2^2$ and a single random human vote $Y \sim p^*(x, c)$ encoded as one-hot $\mathbf{e}_Y \in \{0, 1\}^K$, every $\hat{p} \in \Delta^{K-1}$ satisfies:*
+
+$$\mathbb{E}_{Y \sim p^*(x, c)}\!\left[R_{\text{dist}}(\hat{p}, \mathbf{e}_Y)\right] \;=\; R_{\text{dist}}\!\left(\hat{p},\, p^*(x, c)\right) - \frac{1}{2}\!\left(1 - \|p^*(x, c)\|_2^2\right)$$
+
+*Proof.* Expanding $\|\hat{p} - \mathbf{e}_Y\|_2^2 = \|\hat{p} - p^*\|_2^2 + 2\langle \hat{p} - p^*, p^* - \mathbf{e}_Y\rangle + \|p^* - \mathbf{e}_Y\|_2^2$ and taking expectation over $Y \sim p^*$ eliminates the cross-term because $\mathbb{E}[\mathbf{e}_Y] = p^*$, yielding $\mathbb{E}[\|\hat{p} - \mathbf{e}_Y\|_2^2] = \|\hat{p} - p^*\|_2^2 + (1 - \|p^*\|_2^2)$. Since the Gini impurity $1 - \|p^*\|_2^2$ is constant in $\hat{p}$, maximizing expected single-vote reward uniquely recovers $\hat{p}^* = p^*(x, c)$. $\square$
+
+Four direct consequences govern PluralJudge-RL:
+1. **Single-Vote Sufficiency:** Even when every training example contains only $N = 1$ annotator vote (e.g., individual-annotator personalization $c_{\text{behav}}$), strictly proper rewards ($R_{\text{dist}}(\hat{p}, \mathbf{e}_Y)$ and log-score $R_{\text{ctx}}(\hat{p}, Y) = \log \hat{p}_Y$, whose expectation is $-\operatorname{KL}(p^* \,\|\, \hat{p}) - H(p^*)$, as well as any convex combination thereof) recover the exact conditional distribution $p^*(x, c)$ in expectation.
+2. **Multi-Annotator Variance Reduction:** When $N$ independent annotators evaluate the identical candidate set, replacing $\mathbf{e}_Y$ by the empirical distribution $\hat{p}_N = \frac{1}{N}\sum_{j=1}^N \mathbf{e}_{Y_j}$ leaves the optimal policy unchanged while reducing reward-estimator variance by a factor of $N$: $\operatorname{Var}(\hat{p}_N \mid x, c) = \frac{1}{N}\operatorname{Var}(\mathbf{e}_Y \mid x, c)$.
+3. **Irreducible Floor of Deterministic Judges:** Any one-hot judge $\hat{p} = \mathbf{e}_{\hat{y}}$ (including a 100%-accurate majority oracle) incurs strictly positive Brier error $1 - 2p^*_{\hat{y}} + \|p^*\|_2^2 > 0$ whenever $H(p^*) > 0$.
+4. **Why Generative JSON SFT Collapses Calibration:** Standard causal-LM SFT minimizes discrete token cross-entropy $-\sum_t \log \pi_\theta(w_t \mid x, w_{<t})$ over serialized JSON strings. Token CE is **non-metric** on numerical tokens (penalizing `"0.45"` vs. `"0.44"` identically to `"0.45"` vs. `"0.95"`) and therefore is *not* a proper scoring rule on $\Delta^{K-1}$. By contrast, **Direct Soft-Label Logit SFT** (minimizing $-\sum_k p_{h,k}\log\operatorname{softmax}(z)_k$ over `{A, B, C, D}` logits) *is* strictly proper—but sacrifices chain-of-thought rationales $z$, requires multi-annotator soft labels, and remains vulnerable to prompt-order bias unless explicitly regularized.
+
+**Proposition 2 (Elimination of Zero-Variance Dead Groups in GRPO).**
+*In GRPO, a rollout group $\{y_1, \dots, y_G\} \stackrel{\text{i.i.d.}}{\sim} \pi_\theta(\cdot \mid x, c)$ has normalized advantages $A_g = (R_g - \bar{R})/(\operatorname{std}(R) + \epsilon)$ and produces zero policy-improvement gradient (a **dead group**) iff $R_1 = \dots = R_G$. Let $p_{\text{hit}}(x) = \mathbb{P}_{\pi_\theta}(\hat{y} = y \mid x)$ be the single-rollout top-1 accuracy under binary reward $R_{\text{ind}} = \mathbb{1}[\hat{y} = y] \in \{0, 1\}$.*
+1. **Binary GRPO Dead-Group Floor:**
+   $$\mathbb{P}_{\text{dead}}^{\text{binary}}(x) \;=\; p_{\text{hit}}(x)^G + \big(1 - p_{\text{hit}}(x)\big)^G \;\ge\; 2^{1-G}$$
+   *For $G=4$, $\mathbb{P}_{\text{dead}}^{\text{binary}}$ is at least $12.5\%$ (at $p_{\text{hit}}=0.5$) and exceeds $52\%$ whenever $p_{\text{hit}} \ge 0.85$ or $p_{\text{hit}} \le 0.15$—matching our empirical `57%–65%` dead-group rate.*
+2. **Strict Dominance of Proper-Scoring GRPO:** *Under $R_{\text{dist}}(\hat{p}, q) = 1 - \frac{1}{2}\|\hat{p} - q\|_2^2$ (for either $q = p_h$ or single-vote $q = \mathbf{e}_y$), all $G$ valid rollouts tie iff they lie on the exact same hypersphere around $q$ ($\|\hat{p}_1 - q\|_2 = \dots = \|\hat{p}_G - q\|_2$), a measure-zero event on $\Delta^{K-1}$ (and sparse under finite decimal rounding). Thus:*
+   $$\mathbb{P}_{\text{dead}}^{\text{dist}}(x) \;=\; \mathbb{P}\!\left(\|\hat{p}_1 - q\|_2 = \dots = \|\hat{p}_G - q\|_2\right) \;\ll\; \mathbb{P}_{\text{dead}}^{\text{binary}}(x)$$
+   *Crucially, whenever all $G$ rollouts agree on the argmax winner ($\hat{y}_1 = \dots = \hat{y}_G$), binary GRPO receives identically zero gradient while $R_{\text{dist}}$ still contrasts better-calibrated vs. overconfident probability estimates, sustaining non-vanishing gradient norms (with KL regularization $\beta > 0$ preventing unit-variance normalization from over-amplifying tiny rounding noise).* $\square$
+
 ---
 
 ## 3. Experimental Results

@@ -360,7 +360,7 @@ def compute_grpo_batch_rewards_and_advantages(
                     rp = max(0.0, 1.0 - 0.5 * l1)
                     ragree = 1.0 if max(LABELS, key=lambda k: pj.distribution[k]) == win_unperm else 0.0
                     r_pos_vals.append(rp)
-                    rewards[idx] = 0.50 * rd + 0.35 * rp + 0.15 * ragree
+                    rewards[idx] = 0.45 * rd + 0.40 * rp + 0.15 * ragree
                 else:
                     rewards[idx] = rd
 
@@ -378,7 +378,7 @@ def compute_grpo_batch_rewards_and_advantages(
                     rp = max(0.0, 1.0 - 0.5 * l1)
                     ragree = 1.0 if max(LABELS, key=lambda k: p_unp[k]) == win_orig else 0.0
                     r_pos_vals.append(rp)
-                    rewards[idx] = 0.50 * rd + 0.35 * rp + 0.15 * ragree
+                    rewards[idx] = 0.45 * rd + 0.40 * rp + 0.15 * ragree
                 else:
                     rewards[idx] = rd
     else:
@@ -523,7 +523,7 @@ def eval_generative_batched(
     samples: Sequence[Dict[str, Any]],
     condition: str = "pluralistic_dist",
     batch_size: int = 24,
-    max_new_tokens: int = 280,
+    max_new_tokens: int = 220,
 ) -> List[Dict[str, Any]]:
     import torch
 

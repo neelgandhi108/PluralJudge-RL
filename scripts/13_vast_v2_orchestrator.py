@@ -51,15 +51,8 @@ def fetch_v2_artifacts(vc: VastClient, inst_id: int) -> bool:
             print(f"WARNING: failed parsing gpu_v2_summary.json: {exc}", flush=True)
 
     raw_b64 = vc.exec_command(inst_id, "cat /workspace/gpu_v2_results.json.gz.b64", wait_s=5.0)
-    if not raw_b64 or len(raw_b64.strip()) < 100:
-        raw_b64 = vc.exec_command(
-            inst_id,
-            "gzip -c /workspace/PluralJudge-RL/results/gpu_v2_results.json | base64 -w 0",
-            wait_s=5.0,
-        )
-    if raw_b64 and len(raw_b64.strip()) >= 100:
+    if raw_b64 and len(raw_b64.strip()) >= 100 and not raw_b64.lstrip().startswith("{"):
         try:
-            # Strip any whitespace/newlines around base64 payload
             cleaned = "".join(raw_b64.strip().split())
             decompressed = gzip.decompress(base64.b64decode(cleaned)).decode("utf-8")
             full_obj = json.loads(decompressed)
@@ -68,8 +61,21 @@ def fetch_v2_artifacts(vc: VastClient, inst_id: int) -> bool:
                 json.dump(full_obj, f, indent=2, ensure_ascii=False)
             print(f"SAVED UNTRUNCATED FULL RESULTS -> {out_full} ({len(decompressed)/1024:.1f} KB)", flush=True)
             got_any = True
+            return got_any
         except Exception as exc:
             print(f"WARNING: failed decoding gpu_v2_results.json.gz.b64: {exc}", flush=True)
+
+    raw_full = vc.exec_command(inst_id, "cat /workspace/PluralJudge-RL/results/gpu_v2_results.json", wait_s=5.0)
+    if raw_full and "{" in raw_full:
+        try:
+            full_obj = json.loads(raw_full[raw_full.find("{") :])
+            out_full = ROOT / "results" / "gpu_v2_results.json"
+            with open(out_full, "w", encoding="utf-8") as f:
+                json.dump(full_obj, f, indent=2, ensure_ascii=False)
+            print(f"SAVED UNTRUNCATED FULL RESULTS (direct cat) -> {out_full} ({len(raw_full)/1024:.1f} KB)", flush=True)
+            got_any = True
+        except Exception as exc:
+            print(f"WARNING: failed parsing direct-cat gpu_v2_results.json: {exc}", flush=True)
 
     return got_any
 
@@ -77,15 +83,19 @@ def fetch_v2_artifacts(vc: VastClient, inst_id: int) -> bool:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--attach-id", type=int, default=0)
+    parser.add_argument("--offer-id", type=int, default=0)
     parser.add_argument("--destroy-only-on-finish", action="store_true")
     parser.add_argument("--max-dph", type=float, default=0.46)
     parser.add_argument("--disk-gb", type=int, default=45)
-    parser.add_argument("--max-minutes", type=int, default=95)
+    parser.add_argument("--max-minutes", type=int, default=8)
+    parser.add_argument("--min-balance", type=float, default=4.15)
     parser.add_argument("--eval-limit", type=int, default=200)
     parser.add_argument("--steps-bin", type=int, default=40)
-    parser.add_argument("--steps-dist", type=int, default=55)
-    parser.add_argument("--steps-pos", type=int, default=60)
-    parser.add_argument("--steps-pers", type=int, default=60)
+    parser.add_argument("--steps-dist", type=int, default=35)
+    parser.add_argument("--steps-pos", type=int, default=40)
+    parser.add_argument("--steps-pers", type=int, default=40)
+    parser.add_argument("--max-completion-tokens", type=int, default=192)
+    parser.add_argument("--resume-from", type=str, default="")
     args = parser.parse_args()
 
     vc = VastClient()
@@ -98,13 +108,18 @@ def main() -> None:
 
     try:
         if inst_id is None:
-            offer = vc.search_best_offer(max_dph=args.max_dph, prefer_40gb=True)
-            print(
-                f"Selected offer id={offer['id']}: {offer['gpu_name']} ({offer['gpu_ram']/1024:.0f}GB VRAM) "
-                f"@ ${offer['dph_total']:.3f}/hr | disk=${offer.get('storage_cost',0):.2f}/GB/mo | "
-                f"down={offer.get('inet_down',0):.0f}Mbps | rel={offer.get('reliability2',0):.3f}",
-                flush=True,
-            )
+            if args.offer_id > 0:
+                chosen_offer_id = args.offer_id
+                print(f"Using explicit offer id={chosen_offer_id}", flush=True)
+            else:
+                offer = vc.search_best_offer(max_dph=args.max_dph, prefer_40gb=True)
+                chosen_offer_id = int(offer["id"])
+                print(
+                    f"Selected offer id={chosen_offer_id}: {offer['gpu_name']} ({offer['gpu_ram']/1024:.0f}GB VRAM) "
+                    f"@ ${offer['dph_total']:.3f}/hr | disk=${offer.get('storage_cost',0):.2f}/GB/mo | "
+                    f"down={offer.get('inet_down',0):.0f}Mbps | rel={offer.get('reliability2',0):.3f}",
+                    flush=True,
+                )
             onstart = (
                 "mkdir -p /workspace; "
                 f"export PJ_EVAL_LIMIT={args.eval_limit} "
@@ -112,12 +127,14 @@ def main() -> None:
                 f"PJ_STEPS_DIST={args.steps_dist} "
                 f"PJ_STEPS_POS={args.steps_pos} "
                 f"PJ_STEPS_PERS={args.steps_pers} "
+                f"PJ_MAX_COMP_TOKENS={args.max_completion_tokens} "
+                f"PJ_RESUME_FROM='{args.resume_from}' "
                 f"PJ_NUM_GEN=4 PJ_EVAL_BS=24; "
                 "nohup bash -lc 'curl -fsSL https://raw.githubusercontent.com/neelgandhi108/PluralJudge-RL/main/scripts/vast_run_v2.sh | bash' "
                 "> /workspace/pj_v2.log 2>&1 &"
             )
             inst_id = vc.create_instance(
-                offer["id"], disk_gb=args.disk_gb, onstart=onstart, label="pluraljudge-rl-v2"
+                chosen_offer_id, disk_gb=args.disk_gb, onstart=onstart, label="pluraljudge-rl-v2"
             )
             print(f"Created Vast.ai instance id={inst_id} (disk={args.disk_gb}GB).", flush=True)
         else:
@@ -140,20 +157,43 @@ def main() -> None:
             elif saw_gpu_active and gpu_u < 2.0:
                 idle_after_active_polls += 1
 
-            logs_txt = vc.fetch_logs(inst_id, tail=400) or ""
+            logs_txt = vc.fetch_logs(inst_id, tail=200) or ""
             clean_lines = [
                 l.strip()
                 for l in logs_txt.splitlines()
                 if l.strip()
-                and "ssh6.vast.ai" not in l
-                and "ssh: connect to host" not in l
-                and not l.strip().startswith("Thu Dec")
-                and not l.strip().startswith("Fri Dec")
+                and not any(
+                    noise in l
+                    for noise in (
+                        "ssh6.vast.ai",
+                        "ssh9.vast.ai",
+                        "ssh: connect to host",
+                        "archive.ubuntu.com",
+                        "security.ubuntu.com",
+                        "developer.download.nvidia",
+                        "is already the newest version",
+                        "Fetching 3 files:",
+                        "Loading checkpoint shards:",
+                        "Reading package lists",
+                        "Building dependency tree",
+                        "Reading state information",
+                        "0 upgraded, 0 newly",
+                        "NVIDIA-SMI",
+                        "Fan  Temp",
+                        "Processes:",
+                        "|====",
+                        "+----",
+                        "Pwr:Usage",
+                        "GPU Memory",
+                        "MIG M.",
+                    )
+                )
+                and not l.strip().startswith(("Thu Dec", "Fri Dec", "Get:", "Hit:", "Fetched "))
             ]
             new_lines = [l for l in clean_lines if l not in seen_clean]
             for nl in new_lines[-12:]:
                 print(f"[{elapsed_m:4.1f}m | gpu={gpu_u:4.0f}% | disk={disk_u:.1f}G] {nl[:170]}", flush=True)
-                seen_clean.add(nl)
+            seen_clean.update(new_lines)
             if not new_lines:
                 print(
                     f"[{elapsed_m:4.1f}m | st={st} | gpu={gpu_u:4.0f}% | disk={disk_u:.1f}G] (running...)",
@@ -184,6 +224,17 @@ def main() -> None:
                 log_dump = vc.exec_command(inst_id, "tail -n 60 /workspace/pj_v2.log", wait_s=4.0) or ""
                 if log_dump:
                     print("--- REMOTE pj_v2.log TAIL ---\n" + log_dump[-2500:], flush=True)
+                break
+
+            cur_cred = vc.user_credit()
+            if cur_cred <= args.min_balance:
+                print(
+                    f"\nCREDIT FLOOR REACHED (${cur_cred:.4f} <= ${args.min_balance:.2f})! "
+                    "Stopping instance cleanly, collecting all completed stages, and destroying...",
+                    flush=True,
+                )
+                should_destroy = True
+                fetch_v2_artifacts(vc, inst_id)
                 break
 
             time.sleep(35)

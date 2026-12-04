@@ -37,11 +37,13 @@ python3 -u scripts/12_gpu_v2_pipeline.py \
     --model "${PJ_MODEL:-Qwen/Qwen3-4B-Instruct-2507}" \
     --eval-limit "${PJ_EVAL_LIMIT:-200}" \
     --steps-bin "${PJ_STEPS_BIN:-40}" \
-    --steps-dist "${PJ_STEPS_DIST:-55}" \
-    --steps-pos "${PJ_STEPS_POS:-60}" \
-    --steps-pers "${PJ_STEPS_PERS:-60}" \
+    --steps-dist "${PJ_STEPS_DIST:-35}" \
+    --steps-pos "${PJ_STEPS_POS:-40}" \
+    --steps-pers "${PJ_STEPS_PERS:-40}" \
     --num-generations "${PJ_NUM_GEN:-4}" \
+    --max-completion-tokens "${PJ_MAX_COMP_TOKENS:-192}" \
     --eval-batch-size "${PJ_EVAL_BS:-24}" \
+    --resume-from "${PJ_RESUME_FROM:-}" \
     --out-full results/gpu_v2_results.json \
     --out-summary results/gpu_v2_summary.json
 

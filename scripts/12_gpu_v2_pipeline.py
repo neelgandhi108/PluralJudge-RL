@@ -87,11 +87,13 @@ def main() -> None:
     parser.add_argument("--eval-file", type=str, default="data/gpu_splits/eval_fast_200.json")
     parser.add_argument("--eval-limit", type=int, default=200)
     parser.add_argument("--steps-bin", type=int, default=40)
-    parser.add_argument("--steps-dist", type=int, default=55)
-    parser.add_argument("--steps-pos", type=int, default=60)
-    parser.add_argument("--steps-pers", type=int, default=60)
+    parser.add_argument("--steps-dist", type=int, default=35)
+    parser.add_argument("--steps-pos", type=int, default=40)
+    parser.add_argument("--steps-pers", type=int, default=40)
     parser.add_argument("--num-generations", type=int, default=4)
+    parser.add_argument("--max-completion-tokens", type=int, default=192)
     parser.add_argument("--eval-batch-size", type=int, default=24)
+    parser.add_argument("--resume-from", type=str, default="", help="Optional existing gpu_v2_results.json to resume from")
     parser.add_argument("--out-full", type=str, default="results/gpu_v2_results.json")
     parser.add_argument("--out-summary", type=str, default="results/gpu_v2_summary.json")
     args = parser.parse_args()
@@ -151,6 +153,12 @@ def main() -> None:
         "diagnostics": {},
     }
 
+    if args.resume_from and (ROOT / args.resume_from).exists():
+        prev = json.load(open(ROOT / args.resume_from, encoding="utf-8"))
+        payload["methods"].update(prev.get("methods", {}))
+        payload["diagnostics"].update(prev.get("diagnostics", {}))
+        print(f"Resumed {len(payload['methods'])} methods from {args.resume_from}: {list(payload['methods'].keys())}", flush=True)
+
     def _save() -> None:
         payload["elapsed_seconds"] = round(time.time() - t_global, 1)
         with open(out_full, "w", encoding="utf-8") as f:
@@ -159,172 +167,203 @@ def main() -> None:
             json.dump(_strip_preds(payload), f, indent=2, ensure_ascii=False)
 
     # 1. Base Zero-Shot Controls (M0)
-    print("\n=== [1/9] Evaluating Zero-Shot Base Controls (M0) ===", flush=True)
-    tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
-    mdl = AutoModelForCausalLM.from_pretrained(
-        args.model, dtype=torch.bfloat16, device_map="auto", trust_remote_code=True
-    )
-    p_maj = eval_generative_batched(mdl, tok, eval_samples, "majority_binary", batch_size=args.eval_batch_size)
-    payload["methods"]["M0_base_majority"] = summarize_predictions(p_maj)
+    if all(k in payload["methods"] for k in ("M0_base_majority", "M0_base_plural", "M0_base_demo", "M0_base_behav")):
+        print("\n=== [1/9] Skipping M0 (loaded from resume) ===", flush=True)
+    else:
+        print("\n=== [1/9] Evaluating Zero-Shot Base Controls (M0) ===", flush=True)
+        tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
+        mdl = AutoModelForCausalLM.from_pretrained(
+            args.model, dtype=torch.bfloat16, device_map="auto", trust_remote_code=True
+        )
+        p_maj = eval_generative_batched(mdl, tok, eval_samples, "majority_binary", batch_size=args.eval_batch_size)
+        payload["methods"]["M0_base_majority"] = summarize_predictions(p_maj)
 
-    p_plu = eval_generative_batched(mdl, tok, eval_samples, "pluralistic_dist", batch_size=args.eval_batch_size)
-    p_plu_perm = eval_generative_batched(mdl, tok, perm_samples, "permuted_dist", batch_size=args.eval_batch_size)
-    payload["methods"]["M0_base_plural"] = summarize_predictions(p_plu, p_plu_perm, perm_samples)
+        p_plu = eval_generative_batched(mdl, tok, eval_samples, "pluralistic_dist", batch_size=args.eval_batch_size)
+        p_plu_perm = eval_generative_batched(mdl, tok, perm_samples, "permuted_dist", batch_size=args.eval_batch_size)
+        payload["methods"]["M0_base_plural"] = summarize_predictions(p_plu, p_plu_perm, perm_samples)
 
-    p_demo = eval_generative_batched(mdl, tok, eval_samples, "demographic_cond", batch_size=args.eval_batch_size)
-    payload["methods"]["M0_base_demo"] = summarize_predictions(p_demo)
+        p_demo = eval_generative_batched(mdl, tok, eval_samples, "demographic_cond", batch_size=args.eval_batch_size)
+        payload["methods"]["M0_base_demo"] = summarize_predictions(p_demo)
 
-    p_behav = eval_generative_batched(mdl, tok, eval_samples, "behavioral_cond", batch_size=args.eval_batch_size)
-    payload["methods"]["M0_base_behav"] = summarize_predictions(p_behav)
+        p_behav = eval_generative_batched(mdl, tok, eval_samples, "behavioral_cond", batch_size=args.eval_batch_size)
+        payload["methods"]["M0_base_behav"] = summarize_predictions(p_behav)
 
-    del mdl, tok
-    free_gpu()
-    _save()
-    _print_table(payload["methods"], f"Progress after 1/9 (N={len(eval_samples)})")
+        del mdl, tok
+        free_gpu()
+        _save()
+        _print_table(payload["methods"], f"Progress after 1/9 (N={len(eval_samples)})")
 
     # 2. Baseline B1: Bradley-Terry Reward Model (+ Val Temperature Scaling)
-    print("\n=== [2/9] Baseline B1: Pairwise Bradley-Terry RM ===", flush=True)
-    bt_res = train_and_eval_bt_rm(
-        args.model, train_rich, val_rich, eval_samples, perm_samples, epochs=3, lr=5e-5, grad_accum=4
-    )
-    payload["methods"]["B1_bt_rm_raw"] = bt_res["B1_bt_rm_raw"]
-    payload["methods"]["B1_bt_rm_tempcal"] = bt_res["B1_bt_rm_tempcal"]
-    payload["diagnostics"]["B1_bt_rm"] = bt_res["diagnostics"]
-    _save()
+    if "B1_bt_rm_raw" in payload["methods"] and "B1_bt_rm_tempcal" in payload["methods"]:
+        print("\n=== [2/9] Skipping B1_bt_rm (loaded from resume) ===", flush=True)
+    else:
+        print("\n=== [2/9] Baseline B1: Pairwise Bradley-Terry RM ===", flush=True)
+        bt_res = train_and_eval_bt_rm(
+            args.model, train_rich, val_rich, eval_samples, perm_samples, epochs=3, lr=5e-5, grad_accum=4
+        )
+        payload["methods"]["B1_bt_rm_raw"] = bt_res["B1_bt_rm_raw"]
+        payload["methods"]["B1_bt_rm_tempcal"] = bt_res["B1_bt_rm_tempcal"]
+        payload["diagnostics"]["B1_bt_rm"] = bt_res["diagnostics"]
+        _save()
 
     # 3. Baseline B2: Direct Soft-Label KL/CE SFT on {A, B, C, D} Logits
-    print("\n=== [3/9] Baseline B2: Direct Soft-Label Logit SFT ===", flush=True)
-    soft_res = train_and_eval_soft_label_sft(
-        args.model, train_rich, eval_samples, perm_samples, epochs=3, lr=3e-5, batch_size=2, grad_accum=4
-    )
-    payload["methods"]["B2_soft_label_sft"] = soft_res["B2_soft_label_sft"]
-    payload["methods"]["B2_soft_label_sft_behav"] = soft_res["B2_soft_label_sft_behav"]
-    payload["diagnostics"]["B2_soft_label_sft"] = soft_res["diagnostics"]
-    _save()
+    if "B2_soft_label_sft" in payload["methods"] and "B2_soft_label_sft_behav" in payload["methods"]:
+        print("\n=== [3/9] Skipping B2_soft_label_sft (loaded from resume) ===", flush=True)
+    else:
+        print("\n=== [3/9] Baseline B2: Direct Soft-Label Logit SFT ===", flush=True)
+        soft_res = train_and_eval_soft_label_sft(
+            args.model, train_rich, eval_samples, perm_samples, epochs=3, lr=3e-5, batch_size=2, grad_accum=4
+        )
+        payload["methods"]["B2_soft_label_sft"] = soft_res["B2_soft_label_sft"]
+        payload["methods"]["B2_soft_label_sft_behav"] = soft_res["B2_soft_label_sft_behav"]
+        payload["diagnostics"]["B2_soft_label_sft"] = soft_res["diagnostics"]
+        _save()
 
     # 4. Baseline B3: Pairwise DPO on Generative JSON Judge
-    print("\n=== [4/9] Baseline B3: Pairwise DPO Judge ===", flush=True)
-    dpo_res = train_and_eval_dpo_judge(
-        args.model,
-        train_rich,
-        eval_samples,
-        perm_samples,
-        epochs=2,
-        lr=2e-5,
-        beta=0.1,
-        grad_accum=8,
-        eval_batch_size=args.eval_batch_size,
-    )
-    payload["methods"]["B3_dpo_judge"] = dpo_res["B3_dpo_judge"]
-    payload["diagnostics"]["B3_dpo_judge"] = dpo_res["diagnostics"]
-    _save()
+    if "B3_dpo_judge" in payload["methods"]:
+        print("\n=== [4/9] Skipping B3_dpo_judge (loaded from resume) ===", flush=True)
+    else:
+        print("\n=== [4/9] Baseline B3: Pairwise DPO Judge ===", flush=True)
+        dpo_res = train_and_eval_dpo_judge(
+            args.model,
+            train_rich,
+            eval_samples,
+            perm_samples,
+            epochs=2,
+            lr=2e-5,
+            beta=0.1,
+            grad_accum=8,
+            eval_batch_size=args.eval_batch_size,
+        )
+        payload["methods"]["B3_dpo_judge"] = dpo_res["B3_dpo_judge"]
+        payload["diagnostics"]["B3_dpo_judge"] = dpo_res["diagnostics"]
+        _save()
 
     # 5. Baseline M1: Completion-Only Generative JSON SFT
-    print("\n=== [5/9] Baseline M1: Completion-Only Generative JSON SFT ===", flush=True)
-    sft_res = train_and_eval_json_sft(
-        args.model,
-        train_rich,
-        eval_samples,
-        perm_samples,
-        epochs=2,
-        lr=2e-5,
-        grad_accum=8,
-        eval_batch_size=args.eval_batch_size,
-    )
-    payload["methods"]["M1_sft_dist_fair"] = sft_res["M1_sft_dist_fair"]
-    payload["diagnostics"]["M1_sft_dist_fair"] = sft_res["diagnostics"]
-    _save()
-    _print_table(payload["methods"], f"Progress after All Baselines 5/9 (N={len(eval_samples)})")
+    if "M1_sft_dist_fair" in payload["methods"]:
+        print("\n=== [5/9] Skipping M1_sft_dist_fair (loaded from resume) ===", flush=True)
+    else:
+        print("\n=== [5/9] Baseline M1: Completion-Only Generative JSON SFT ===", flush=True)
+        sft_res = train_and_eval_json_sft(
+            args.model,
+            train_rich,
+            eval_samples,
+            perm_samples,
+            epochs=2,
+            lr=2e-5,
+            grad_accum=8,
+            eval_batch_size=args.eval_batch_size,
+        )
+        payload["methods"]["M1_sft_dist_fair"] = sft_res["M1_sft_dist_fair"]
+        payload["diagnostics"]["M1_sft_dist_fair"] = sft_res["diagnostics"]
+        _save()
+        _print_table(payload["methods"], f"Progress after All Baselines 5/9 (N={len(eval_samples)})")
 
     # 6. RL M2: Binary-Reward GRPO (complete evaluation + live gradient diagnostics)
-    print("\n=== [6/9] RL M2: Binary-Reward GRPO (R_ind) ===", flush=True)
-    m2_res = train_and_eval_grpo_fast(
-        args.model,
-        train_rich,
-        eval_samples,
-        perm_samples,
-        mode="binary",
-        run_name="M2_grpo_binary",
-        max_steps=args.steps_bin,
-        prompts_per_step=4,
-        num_generations=args.num_generations,
-        lr=2e-5,
-        beta=0.02,
-        eval_batch_size=args.eval_batch_size,
-        eval_conditions=("pluralistic_dist",),
-        run_perm_eval=True,
-    )
-    payload["methods"]["M2_grpo_binary"] = m2_res["eval"]["pluralistic_dist"]
-    payload["diagnostics"]["M2_grpo_binary"] = m2_res["diagnostics"]
-    _save()
+    if "M2_grpo_binary" in payload["methods"]:
+        print("\n=== [6/9] Skipping M2_grpo_binary (loaded from resume) ===", flush=True)
+    else:
+        print("\n=== [6/9] RL M2: Binary-Reward GRPO (R_ind) ===", flush=True)
+        m2_res = train_and_eval_grpo_fast(
+            args.model,
+            train_rich,
+            eval_samples,
+            perm_samples,
+            mode="binary",
+            run_name="M2_grpo_binary",
+            max_steps=args.steps_bin,
+            prompts_per_step=4,
+            num_generations=args.num_generations,
+            lr=2e-5,
+            beta=0.02,
+            max_completion_tokens=args.max_completion_tokens,
+            eval_batch_size=args.eval_batch_size,
+            eval_conditions=("pluralistic_dist",),
+            run_perm_eval=True,
+        )
+        payload["methods"]["M2_grpo_binary"] = m2_res["eval"]["pluralistic_dist"]
+        payload["diagnostics"]["M2_grpo_binary"] = m2_res["diagnostics"]
+        _save()
 
     # 7. RL M3: Distributional-Reward GRPO (R_dist proper scoring rule)
-    print("\n=== [7/9] RL M3: Distributional-Reward GRPO (R_dist) ===", flush=True)
-    m3_res = train_and_eval_grpo_fast(
-        args.model,
-        train_rich,
-        eval_samples,
-        perm_samples,
-        mode="distributional",
-        run_name="M3_grpo_dist",
-        max_steps=args.steps_dist,
-        prompts_per_step=4,
-        num_generations=args.num_generations,
-        lr=2.5e-5,
-        beta=0.015,
-        eval_batch_size=args.eval_batch_size,
-        eval_conditions=("pluralistic_dist",),
-        run_perm_eval=True,
-    )
-    payload["methods"]["M3_grpo_dist"] = m3_res["eval"]["pluralistic_dist"]
-    payload["diagnostics"]["M3_grpo_dist"] = m3_res["diagnostics"]
-    _save()
+    if "M3_grpo_dist" in payload["methods"]:
+        print("\n=== [7/9] Skipping M3_grpo_dist (loaded from resume) ===", flush=True)
+    else:
+        print("\n=== [7/9] RL M3: Distributional-Reward GRPO (R_dist) ===", flush=True)
+        m3_res = train_and_eval_grpo_fast(
+            args.model,
+            train_rich,
+            eval_samples,
+            perm_samples,
+            mode="distributional",
+            run_name="M3_grpo_dist",
+            max_steps=args.steps_dist,
+            prompts_per_step=4,
+            num_generations=args.num_generations,
+            lr=2.5e-5,
+            beta=0.015,
+            max_completion_tokens=args.max_completion_tokens,
+            eval_batch_size=args.eval_batch_size,
+            eval_conditions=("pluralistic_dist",),
+            run_perm_eval=True,
+        )
+        payload["methods"]["M3_grpo_dist"] = m3_res["eval"]["pluralistic_dist"]
+        payload["diagnostics"]["M3_grpo_dist"] = m3_res["diagnostics"]
+        _save()
 
     # 8. RL M5: Joint Distributional + Online Paired-Permutation Consistency GRPO (R_dist + R_pos)
-    print("\n=== [8/9] RL M5: Distributional + Position-Consistency GRPO (R_dist + R_pos) ===", flush=True)
-    m5_res = train_and_eval_grpo_fast(
-        args.model,
-        train_rich,
-        eval_samples,
-        perm_samples,
-        mode="dist_pos",
-        run_name="M5_grpo_dist_pos",
-        max_steps=args.steps_pos,
-        prompts_per_step=4,
-        num_generations=args.num_generations,
-        lr=2.5e-5,
-        beta=0.015,
-        eval_batch_size=args.eval_batch_size,
-        eval_conditions=("pluralistic_dist",),
-        run_perm_eval=True,
-    )
-    payload["methods"]["M5_grpo_dist_pos"] = m5_res["eval"]["pluralistic_dist"]
-    payload["diagnostics"]["M5_grpo_dist_pos"] = m5_res["diagnostics"]
-    _save()
+    if "M5_grpo_dist_pos" in payload["methods"]:
+        print("\n=== [8/9] Skipping M5_grpo_dist_pos (loaded from resume) ===", flush=True)
+    else:
+        print("\n=== [8/9] RL M5: Distributional + Position-Consistency GRPO (R_dist + R_pos) ===", flush=True)
+        m5_res = train_and_eval_grpo_fast(
+            args.model,
+            train_rich,
+            eval_samples,
+            perm_samples,
+            mode="dist_pos",
+            run_name="M5_grpo_dist_pos",
+            max_steps=args.steps_pos,
+            prompts_per_step=4,
+            num_generations=args.num_generations,
+            lr=2.5e-5,
+            beta=0.015,
+            max_completion_tokens=args.max_completion_tokens,
+            eval_batch_size=args.eval_batch_size,
+            eval_conditions=("pluralistic_dist",),
+            run_perm_eval=True,
+        )
+        payload["methods"]["M5_grpo_dist_pos"] = m5_res["eval"]["pluralistic_dist"]
+        payload["diagnostics"]["M5_grpo_dist_pos"] = m5_res["diagnostics"]
+        _save()
 
     # 9. RL M6: Contrastive Behavioral Personalization GRPO (Single-Vote Proper Scoring: R_brier + R_ctx)
-    print("\n=== [9/9] RL M6: Contrastive Behavioral Personalization GRPO (R_brier + R_ctx) ===", flush=True)
-    m6_res = train_and_eval_grpo_fast(
-        args.model,
-        train_pers,
-        eval_samples,
-        perm_samples,
-        mode="personalize",
-        run_name="M6_grpo_personalize",
-        max_steps=args.steps_pers,
-        prompts_per_step=4,
-        num_generations=args.num_generations,
-        lr=2.5e-5,
-        beta=0.015,
-        eval_batch_size=args.eval_batch_size,
-        eval_conditions=("behavioral_cond", "pluralistic_dist", "demographic_cond"),
-        run_perm_eval=False,
-    )
-    payload["methods"]["M6_grpo_pers_behav"] = m6_res["eval"]["behavioral_cond"]
-    payload["methods"]["M6_grpo_pers_nocontext"] = m6_res["eval"]["pluralistic_dist"]
-    payload["methods"]["M6_grpo_pers_demo"] = m6_res["eval"]["demographic_cond"]
-    payload["diagnostics"]["M6_grpo_personalize"] = m6_res["diagnostics"]
-    _save()
+    if "M6_grpo_pers_behav" in payload["methods"]:
+        print("\n=== [9/9] Skipping M6_grpo_personalize (loaded from resume) ===", flush=True)
+    else:
+        print("\n=== [9/9] RL M6: Contrastive Behavioral Personalization GRPO (R_brier + R_ctx) ===", flush=True)
+        m6_res = train_and_eval_grpo_fast(
+            args.model,
+            train_pers,
+            eval_samples,
+            perm_samples,
+            mode="personalize",
+            run_name="M6_grpo_personalize",
+            max_steps=args.steps_pers,
+            prompts_per_step=4,
+            num_generations=args.num_generations,
+            lr=2.5e-5,
+            beta=0.015,
+            max_completion_tokens=args.max_completion_tokens,
+            eval_batch_size=args.eval_batch_size,
+            eval_conditions=("behavioral_cond", "pluralistic_dist", "demographic_cond"),
+            run_perm_eval=False,
+        )
+        payload["methods"]["M6_grpo_pers_behav"] = m6_res["eval"]["behavioral_cond"]
+        payload["methods"]["M6_grpo_pers_nocontext"] = m6_res["eval"]["pluralistic_dist"]
+        payload["methods"]["M6_grpo_pers_demo"] = m6_res["eval"]["demographic_cond"]
+        payload["diagnostics"]["M6_grpo_personalize"] = m6_res["diagnostics"]
+        _save()
 
     _print_table(payload["methods"], f"FINAL GPU V2 ABLATION RESULTS (N={len(eval_samples)}, Perm N={len(perm_samples)})")
     print(f"\nElapsed total: {payload['elapsed_seconds']}s | Saved -> {out_full} & {out_summary}", flush=True)

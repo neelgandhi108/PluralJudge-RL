@@ -481,7 +481,7 @@ def run_grpo(
     lora_cfg = LoraConfig(
         r=lora_r,
         lora_alpha=lora_r * 2,
-        lora_dropout=0.05,
+        lora_dropout=0.0,
         target_modules="all-linear",
         task_type="CAUSAL_LM",
     )
@@ -493,9 +493,9 @@ def run_grpo(
         "num_generations": num_generations,
         "max_prompt_length": 1280,
         "max_completion_length": 240,
-        "per_device_train_batch_size": num_generations,
+        "per_device_train_batch_size": 1,
         "generation_batch_size": num_generations,
-        "gradient_accumulation_steps": 2,
+        "gradient_accumulation_steps": num_generations * 2,
         "gradient_checkpointing": use_gc,
         "beta": 0.04,
         "temperature": temperature,
@@ -639,14 +639,16 @@ def main() -> None:
         with open(out_path, "w", encoding="utf-8") as f:
             json.dump(summary, f, indent=2, ensure_ascii=False)
 
-    # 1. Zero-shot base evaluations (reuse cached deterministic M0 if provided)
+    # 1. Reuse cached M0 + M1_sft_dist metrics if provided (saving ~12 min GPU time)
     reuse_path = (ROOT / args.reuse_m0) if args.reuse_m0 else None
+    has_cached_m1 = False
     if reuse_path and reuse_path.exists():
-        print(f"\n=== 1/5: Reusing deterministic M0 base results from {reuse_path} ===", flush=True)
+        print(f"\n=== 1/5: Reusing cached M0 + M1 results from {reuse_path} ===", flush=True)
         prev = json.load(open(reuse_path, encoding="utf-8"))
-        for k in ("M0_base_majority", "M0_base_plural"):
+        for k in ("M0_base_majority", "M0_base_plural", "M1_sft_dist"):
             if k in prev.get("methods", {}):
                 summary["methods"][k] = prev["methods"][k]
+        has_cached_m1 = "M1_sft_dist" in summary["methods"]
         _save()
     else:
         print(f"\n=== 1/5: Evaluating Base {args.model} ===", flush=True)
@@ -661,26 +663,8 @@ def main() -> None:
         free_gpu()
         _save()
 
-    # 2. Distributional SFT (M1_sft_dist) — Critical Section 12 Control
-    print("\n=== 2/5: Distributional SFT (M1_sft_dist) ===", flush=True)
-    sft_dir = ckpt_root / "M1_sft_dist"
-    run_sft_dist(args.model, train_samples, sft_dir, epochs=args.sft_epochs)
-    mdl, tok = load_adapter_for_eval(args.model, sft_dir)
-    summary["methods"]["M1_sft_dist"] = evaluate_and_summarize(
-        mdl, tok, eval_samples, perm_samples, condition="pluralistic_dist", batch_size=args.eval_batch_size, run_perm=True
-    )
-    # Save merged SFT model temporarily ONLY for M4 warm-start, then delete immediately after M4!
-    sft_merged_dir = ckpt_root / "M1_sft_merged_tmp"
-    mdl.save_pretrained(str(sft_merged_dir))
-    tok.save_pretrained(str(sft_merged_dir))
-    del mdl, tok
-    free_gpu()
-    if args.cleanup_checkpoints:
-        shutil.rmtree(sft_dir, ignore_errors=True)
-    _save()
-
-    # 3. Binary-Reward GRPO (M2_grpo_binary) from base
-    print("\n=== 3/5: Binary-Reward GRPO (M2_grpo_binary) ===", flush=True)
+    # 2. Binary-Reward GRPO (M2_grpo_binary) from base
+    print("\n=== 2/5: Binary-Reward GRPO (M2_grpo_binary) ===", flush=True)
     bin_dir = ckpt_root / "M2_grpo_binary"
     summary["training_diagnostics"]["M2_grpo_binary"] = run_grpo(
         args.model, train_samples, bin_dir, mode="binary",
@@ -696,8 +680,8 @@ def main() -> None:
         shutil.rmtree(bin_dir, ignore_errors=True)
     _save()
 
-    # 4. Distributional-Reward GRPO (M3_grpo_dist) from base
-    print("\n=== 4/5: Distributional-Reward GRPO (M3_grpo_dist) ===", flush=True)
+    # 3. Distributional-Reward GRPO (M3_grpo_dist) from base
+    print("\n=== 3/5: Distributional-Reward GRPO (M3_grpo_dist) ===", flush=True)
     dist_dir = ckpt_root / "M3_grpo_dist"
     summary["training_diagnostics"]["M3_grpo_dist"] = run_grpo(
         args.model, train_samples, dist_dir, mode="distributional",
@@ -711,6 +695,24 @@ def main() -> None:
     free_gpu()
     if args.cleanup_checkpoints:
         shutil.rmtree(dist_dir, ignore_errors=True)
+    _save()
+
+    # 4. Distributional SFT (M1_sft_dist) weights -> warm-start for M4_sft_grpo_dist
+    print("\n=== 4/5: Training M1_sft_dist weights for M4 warm-start ===", flush=True)
+    sft_dir = ckpt_root / "M1_sft_dist"
+    run_sft_dist(args.model, train_samples, sft_dir, epochs=args.sft_epochs)
+    mdl, tok = load_adapter_for_eval(args.model, sft_dir)
+    if not has_cached_m1:
+        summary["methods"]["M1_sft_dist"] = evaluate_and_summarize(
+            mdl, tok, eval_samples, perm_samples, condition="pluralistic_dist", batch_size=args.eval_batch_size, run_perm=True
+        )
+    sft_merged_dir = ckpt_root / "M1_sft_merged_tmp"
+    mdl.save_pretrained(str(sft_merged_dir))
+    tok.save_pretrained(str(sft_merged_dir))
+    del mdl, tok
+    free_gpu()
+    if args.cleanup_checkpoints:
+        shutil.rmtree(sft_dir, ignore_errors=True)
     _save()
 
     # 5. SFT + Distributional GRPO (M4_sft_grpo_dist) warm-started from merged M1_sft_dist

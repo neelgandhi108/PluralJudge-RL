@@ -36,14 +36,15 @@ pip install --no-cache-dir -q \
 python3 -c "import torch, transformers, trl, peft; print('Versions:', torch.__version__, transformers.__version__, trl.__version__, peft.__version__, 'CUDA:', torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NONE')"
 
 echo "=== [VAST] Starting PluralJudge-RL GPU Ablation Pipeline ==="
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 python3 -u scripts/09_gpu_ablation_pipeline.py \
     --model "${PJ_MODEL:-Qwen/Qwen3-4B-Instruct-2507}" \
     --train-limit "${PJ_TRAIN_LIMIT:-200}" \
     --eval-limit "${PJ_EVAL_LIMIT:-100}" \
-    --grpo-steps "${PJ_GRPO_STEPS:-25}" \
+    --grpo-steps "${PJ_GRPO_STEPS:-20}" \
     --sft-epochs "${PJ_SFT_EPOCHS:-2}" \
     --num-generations "${PJ_NUM_GEN:-4}" \
-    --reuse-m0 "results/gpu_ablation_partial_m0_m1.json" \
+    --reuse-m0 "results/gpu_ablation_m0_m1_fair.json" \
     --cleanup-checkpoints \
     --out results/gpu_ablation_summary.json
 

@@ -6,6 +6,8 @@ __pycache__/
 data/*
 !data/gpu_splits/
 !data/gpu_splits/*.json
+!data/processed/
+!data/processed/*.json
 outputs/
 results/*.jsonl
 *.parquet

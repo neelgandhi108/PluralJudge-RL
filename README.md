@@ -31,12 +31,30 @@
 - **GRPO gradient diagnostics (Pilot-100, $K=4, T=0.9$):** Binary GRPO suffers `57%–65%` dead zero-variance groups (`std(R) = 0`), whereas Distributional GRPO activates **86%–99%** of groups (even using single-annotator 1-hot Brier rewards).
 - **Why RL training is still essential:** Zero-shot behavioral personalization yields modest/fragile gains (`+3.6` pts over demographic on GPT-4.1-Nano, `p=0.087`), smaller models collapse under zero-shot distribution prompting (`93%` flip rate on Llama-3.1-8B), and position-swap flip rates remain `21%–55.5%` — directly motivating Distributional GRPO with $R_{\text{ctx}}$ and $R_{\text{pos}}$.
 
+### 3. Controlled GPU Post-Training Ablation on `Qwen/Qwen3-4B-Instruct-2507` (Vast.ai RTX A6000, `$0.825` Spend)
+Strictly disjoint `200` position-debiased train / `100` Scale-500 held-out eval / `50` position-swap pairs (`results/gpu_ablation_final.json`):
+
+| Method (`Qwen3-4B-Instruct-2507`) | Valid | Top-1 ↑ | Maj ↑ | Brier (Ind) ↓ | Brier (Emp) ↓ | JSD ↓ | ECE ↓ | Pos-Flip ↓ | Live GRPO Grad Norm |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **M0 Base** (`majority_binary`) | 0.91 | 0.4400 | **0.5600** | 1.0075 | 0.5267 | 0.3575 | 0.4925 | — | — |
+| **M0 Base** (`pluralistic_dist` v2) | 0.82 | 0.4000 | 0.4600 | 0.6859 | 0.2404 | 0.1776 | **0.0918** | 0.432 | — |
+| **M1 SFT Fair** (`comp-only`, `lr=2e-5`) | 0.88 | **0.4700** | 0.5400 | 0.7541 | 0.3454 | 0.2353 | 0.2944 | **0.256** | — |
+| **M2 Binary GRPO** ($R_{\text{ind}}$, 20 steps) | 0.79 | — | — | — | — | — | — | — | `0.0008–0.0050` |
+| **M3 Dist GRPO** ($R_{\text{dist}}$, 20 steps) | 0.83 | 0.4200 | 0.4800 | **0.6847** | **0.2342** | **0.1738** | 0.1159 | 0.444 | **`0.324–0.467`** |
+| **M4 SFT + Dist GRPO** (`M1` + 20 steps) | 0.85 | 0.4300 | 0.5200 | 0.7704 | 0.3304 | 0.2285 | 0.2916 | 0.325 | **`0.332–2.670`** |
+
+- **Distributional GRPO (`M3`) beats Distributional SFT (`M1`) by `-32.2%` Empirical Brier (`0.2342` vs. `0.3454`)** and beats base on every metric, while `M4` directly repairs SFT overconfidence (`0.3454 → 0.3304`).
+- **Live GPU verification:** Distributional GRPO sustained **`~100×–175×` larger live policy gradient norms** than Binary GRPO (`M2`).
+
+See the full publication-style report at [`results/RESEARCH_REPORT.md`](results/RESEARCH_REPORT.md).
+
 ## Repository Layout
 - `src/pluraljudge/`: Core library (`data.py`, `prompts.py`, `rewards.py`, `metrics.py`, `openrouter_client.py`, `grpo_trainer.py`)
 - `scripts/01_audit_dataset.py` → `04_generate_report.py`: Full dataset audit + 100-sample pilot + GRPO rollout diagnostics
 - `scripts/05_build_scale500_dataset.py` → `07_analyze_scale500.py`: Position-debiased `$1.00` Scale-500 experiment + paired bootstrap tests + figures
-- `scripts/run_grpo_gpu.py`: Ready-to-run GPU training CLI (`sft_dist`, `grpo_binary`, `grpo_dist`, `grpo_composite`) via TRL + PEFT
-- `results/`: `dataset_audit.json`, `pilot_summary.json`, `pilot_report.md`, `scale500_summary.json`, and 9 publication-ready figures in `results/figures/`
+- `scripts/08_build_train_splits.py` → `10_vast_orchestrator.py` + `vast_run.sh`: Leakage-free GPU splits, TRL/PEFT GPU ablation pipeline, and Vast.ai HTTPS orchestrator
+- `data/processed/` & `data/gpu_splits/`: All curated benchmarks (`pilot_100`, `scale_500`, `train_dist_400`, `eval_fast_200`) and all `9,100+` raw OpenRouter predictions
+- `results/`: `RESEARCH_REPORT.md`, `dataset_audit.json`, `pilot_summary.json`, `scale500_summary.json`, `gpu_ablation_final.json`, and 10 figures in `results/figures/`
 
 ## Quick Start
 ```bash

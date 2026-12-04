@@ -523,7 +523,7 @@ def eval_generative_batched(
     samples: Sequence[Dict[str, Any]],
     condition: str = "pluralistic_dist",
     batch_size: int = 24,
-    max_new_tokens: int = 220,
+    max_new_tokens: int = 280,
 ) -> List[Dict[str, Any]]:
     import torch
 

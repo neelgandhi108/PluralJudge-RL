@@ -1136,6 +1136,10 @@ def train_and_eval_grpo_fast(
 
     model, tok = _make_lora_model(model_name, lora_r=lora_r, lora_dropout=0.0)
     tok.padding_side = "left"
+    vram_gb = (torch.cuda.get_device_properties(0).total_memory / 1e9) if torch.cuda.is_available() else 48.0
+    if vram_gb < 36.0 and micro_batch_size > 1:
+        micro_batch_size = 1
+        print(f"    [{run_name}] 24GB-class GPU ({vram_gb:.1f}GB): using micro_batch_size=1 for zero-OOM safety", flush=True)
 
     trainable = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(trainable, lr=lr, weight_decay=0.01)
@@ -1282,8 +1286,9 @@ def train_and_eval_grpo_fast(
         ref_logp_chunks = []
         with torch.no_grad():
             with model.disable_adapter():
-                for mb_s in range(0, B, max(4, micro_batch_size * 2)):
-                    mb_e = min(B, mb_s + max(4, micro_batch_size * 2))
+                ref_bs = max(2, micro_batch_size * 2)
+                for mb_s in range(0, B, ref_bs):
+                    mb_e = min(B, mb_s + ref_bs)
                     out_ref = model(
                         input_ids=full_ids[mb_s:mb_e],
                         attention_mask=full_attn_mask[mb_s:mb_e],

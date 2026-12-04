@@ -182,8 +182,9 @@ def make_figures(data: Dict[str, Any], fig_dirs: Sequence[Path]) -> None:
     ax.set_xticklabels([l for _, l, _ in present], rotation=35, ha="right", fontsize=8)
     ax.set_ylabel("Empirical Brier Score ↓ (95% Clustered CI)")
     ax.set_title("A. Distributional Calibration (N=200 Held-Out)", fontweight="bold")
-    for bar, v in zip(bars, briers):
-        ax.text(bar.get_x() + bar.get_width() / 2, v + 0.015, f"{v:.3f}", ha="center", va="bottom", fontsize=7.5, fontweight="bold")
+    for bar, v, hi in zip(bars, briers, b_hi):
+        ax.text(bar.get_x() + bar.get_width() / 2, v + hi + 0.012, f"{v:.3f}", ha="center", va="bottom", fontsize=7.5, fontweight="bold")
+    ax.set_ylim(0, max(v + hi for v, hi in zip(briers, b_hi)) * 1.12)
     ax.grid(axis="y", alpha=0.25)
 
     # Panel B: Position-Swap Winner Flip Rate (%)
@@ -216,12 +217,12 @@ def make_figures(data: Dict[str, Any], fig_dirs: Sequence[Path]) -> None:
         # 5-step moving average for smooth visualization
         win = 5
         sm = np.convolve(acts, np.ones(win) / win, mode="valid")
-        ax.plot(steps[win - 1 :], sm, label=f"{label} (mean {np.mean(acts):.0f}%)", color=col, linestyle=ls, linewidth=2.0)
+        ax.plot(steps[win - 1 :], sm, label=f"{label} (mean {np.mean(acts):.0f}%)", color=col, linestyle=ls, linewidth=2.2)
     ax.set_xlabel("GRPO Training Step")
     ax.set_ylabel("Active Group Rate (% std(R)>0, 5-step MA) ↑")
     ax.set_title("C. Live GRPO Active Groups (Prop. 2 Proof)", fontweight="bold")
     ax.set_ylim(0, 108)
-    ax.legend(frameon=False, fontsize=8, loc="lower right")
+    ax.legend(frameon=True, facecolor="white", framealpha=0.92, edgecolor="#e2e8f0", fontsize=8, loc="center right")
     ax.grid(alpha=0.25)
 
     plt.tight_layout()

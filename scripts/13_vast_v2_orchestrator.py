@@ -151,7 +151,7 @@ def main() -> None:
             gpu_u = float(info.get("gpu_util") or 0.0)
             disk_u = float(info.get("disk_usage") or 0.0)
             elapsed_m = (time.time() - t0) / 60.0
-            if gpu_u >= 15.0:
+            if gpu_u >= 15.0 and disk_u >= 7.0:
                 saw_gpu_active = True
                 idle_after_active_polls = 0
             elif saw_gpu_active and gpu_u < 2.0:
@@ -217,7 +217,7 @@ def main() -> None:
                     print("--- REMOTE pj_v2.log TAIL ---\n" + log_dump[-3000:], flush=True)
                 break
 
-            if idle_after_active_polls >= 6:
+            if idle_after_active_polls >= 10:
                 print("\nGPU idle for >3m after activity; stopping to inspect & collect artifacts...", flush=True)
                 should_destroy = True
                 fetch_v2_artifacts(vc, inst_id)

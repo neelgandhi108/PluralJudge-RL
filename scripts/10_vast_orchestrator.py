@@ -185,7 +185,10 @@ def extract_json_between_markers(text: str) -> Optional[Dict[str, Any]]:
     if i == -1 or j == -1 or j <= i:
         return None
     blob = text[i + len(start_m) : j].strip()
-    return json.loads(blob)
+    try:
+        return json.loads(blob)
+    except Exception:
+        return None
 
 
 def stop_and_cat_file(vc: VastClient, inst_id: int, remote_path: str) -> Optional[str]:
